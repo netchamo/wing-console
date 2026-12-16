@@ -1800,7 +1800,7 @@ class App extends Component {
     return html`
       <header class="topbar" style="height:56px;position:relative;overflow:hidden;isolation:isolate;z-index:0">
         <div class="wood" style="width:18px;align-self:stretch"></div>
-        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 26 + 6 + 60 + 6 + 60 + 10}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
+        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 26 + 6 + 60 + 6 + 60 - 10}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
           <div style="display:flex;flex-direction:column;line-height:1;gap:2px">
             <span style="font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase;white-space:nowrap">Mixer · Main</span>
             <span style="font-size:25px;font-weight:700;letter-spacing:.05em;white-space:nowrap">LR MIX</span>
@@ -1809,17 +1809,12 @@ class App extends Component {
           <span style="flex:1"></span>
           <nav style="display:flex;gap:6px">
             ${!NATIVE && html`<button class="navbtn" onClick=${() => this.toggleFullscreen()} aria-label="Toggle full screen">${IC.full}<span>${st.isFs ? 'Exit' : 'Full'}</span></button>`}
-            <button class="navbtn hot" aria-label="Player. Hold for its fader"
-              onPointerDown=${() => { this.plLong = false; clearTimeout(this.plT); this.plT = setTimeout(() => { this.plLong = true; this.setState({ plPop: true, plPick: false }); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }, 480); }}
-              onPointerUp=${() => clearTimeout(this.plT)} onPointerCancel=${() => clearTimeout(this.plT)} onPointerLeave=${() => clearTimeout(this.plT)}
-              onClick=${() => { if (this.plLong) { this.plLong = false; return; } this.setState({ screen: 'rec', recView: 'play', recAnim: false }); }}>${IC.player}<span>Player</span></button>
-           <button class="navbtn hot" aria-label="Recorder" onClick=${() => this.setState({ screen: 'rec', recView: 'rec', recAnim: false })} style=${this.state.rec && this.state.rec.state === 'REC' ? 'background:#3a1412;border-color:#ff3b2f;color:#ffb0a8;box-shadow:0 0 12px rgba(255,59,47,.45)' : ''}>
-            <span style=${`width:20px;height:20px;border-radius:50%;background:${this.state.rec && this.state.rec.state === 'REC' ? '#ff3b2f' : '#8a2a22'};box-shadow:${this.state.rec && this.state.rec.state === 'REC' ? '0 0 10px #ff3b2f' : 'none'}`}></span><span>Rec</span></button>
+            ${this.prBtns()}
             <button class="navbtn" onClick=${() => this.setState({ screen: 'lib' })}>${IC.scenes}<span>Library</span></button>
             <button class="navbtn" onClick=${() => this.setState({ screen: 'osc' })}>${IC.osc}<span>Osc</span></button>
           <button class="navbtn" onClick=${() => this.setState({ screen: 'mon' })}>${IC.phones}<span>Phones</span></button>
             <button class="navbtn" onClick=${() => this.setState({ screen: 'settings' })}>${IC.gear}<span>הגדרות</span></button>
-            <button class="navbtn" aria-label="FX rack" onClick=${() => this.setState({ screen: 'fx' })}><span style="font:italic 900 27px/1 'Futura','Avenir Next','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
+            <button class="navbtn" aria-label="FX rack" style="width:56px;align-items:flex-end;padding:0 6px 0 0" onClick=${() => this.setState({ screen: 'fx' })}><span style="font:italic 900 27px/1 'Futura','Avenir Next','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
           </nav>
         </div>
         ${this.sofRow()}
@@ -1921,6 +1916,15 @@ class App extends Component {
              : any ? 'background:#2a1513;color:#ffb0a8;border:1.5px solid #d0392b;box-shadow:0 0 10px rgba(208,57,43,.5)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a'}`}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>MUTE</button>`;
   }
+  /* PLAYER + REC: in the nav, and on the left of the mute-groups row so the player stays at hand */
+  prBtns() {
+    return html`<button class="navbtn hot" aria-label="Player. Hold for its fader"
+              onPointerDown=${() => { this.plLong = false; clearTimeout(this.plT); this.plT = setTimeout(() => { this.plLong = true; this.setState({ plPop: true, plPick: false }); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }, 480); }}
+              onPointerUp=${() => clearTimeout(this.plT)} onPointerCancel=${() => clearTimeout(this.plT)} onPointerLeave=${() => clearTimeout(this.plT)}
+              onClick=${() => { if (this.plLong) { this.plLong = false; return; } this.setState({ screen: 'rec', recView: 'play', recAnim: false }); }}>${IC.player}<span>Player</span></button>
+           <button class="navbtn hot" aria-label="Recorder" onClick=${() => this.setState({ screen: 'rec', recView: 'rec', recAnim: false })} style=${this.state.rec && this.state.rec.state === 'REC' ? 'background:#3a1412;border-color:#ff3b2f;color:#ffb0a8;box-shadow:0 0 12px rgba(255,59,47,.45)' : ''}>
+            <span style=${`width:20px;height:20px;border-radius:50%;background:${this.state.rec && this.state.rec.state === 'REC' ? '#ff3b2f' : '#8a2a22'};box-shadow:${this.state.rec && this.state.rec.state === 'REC' ? '0 0 10px #ff3b2f' : 'none'}`}></span><span>Rec</span></button>`;
+  }
   /* routing: a framed button next to MUTE */
   rtBtn() {
     return html`<button onClick=${() => this.setState({ screen: 'routing' })} aria-label="Routing"
@@ -1930,8 +1934,9 @@ class App extends Component {
   }
   mgRow() {
     const st = this.state, on = !!st.mgOn, mv = st.monv || {};
-    return html`<div style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 60 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:1;
+    return html`<div style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:3;
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .45s cubic-bezier(.2,.8,.2,1),opacity .3s;${on ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
+      <div style="display:flex;gap:6px;flex:none;margin-right:6px">${this.prBtns()}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8].map(k => { const P = `/mgrp/${k}/mute`, m = +mv[P] === 1, nm = String(mv[`/mgrp/${k}/name`] || '').trim();
         return html`<button aria-pressed=${String(m)} aria-label=${'Mute group ' + k + (nm ? ' ' + nm : '') + (m ? ' muted' : '')} onClick=${() => this.monSet(P, m ? 0 : 1)}
           style=${`flex:1 1 0;min-width:0;height:46px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px;
