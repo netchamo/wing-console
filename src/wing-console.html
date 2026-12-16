@@ -39,6 +39,9 @@ button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
 .sofrow::-webkit-scrollbar{display:none}
 .cap{position:absolute;left:24px;width:40px;height:44px;border-radius:5px;background:linear-gradient(180deg,#f4ecda 0%,#ddd3bc 40%,#b9ad93 50%,#d6ccb4 60%,#ece4d0 100%);border:1px solid #6f6656;box-shadow:0 6px 8px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.7)}
 .cap::after{content:"";position:absolute;left:3px;right:3px;top:20px;height:2px;background:#1b1915}
+.rgrid{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(80px,auto);gap:6px!important;align-content:start}
+.rgrid>button{min-height:80px!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;padding:6px 4px!important;gap:5px!important}
+.rgrid>button>span{flex:none!important;font-size:14px!important;white-space:normal;line-height:1.15}
 .layer{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;border:1px solid #302b25;background:#1a1815;color:#e9dcc2;font-weight:600;font-size:19px;letter-spacing:.03em;cursor:pointer}
 .layer i{width:4px;height:26px;border-radius:2px;background:#4a4339}
 .layer.on{background:#2a2014;color:var(--brass-hi);border-color:var(--brass)}
@@ -564,6 +567,9 @@ const WS = WMAP.S, WN = WS.length, WSI = Object.fromEntries(WS.map((s, k) => [s,
 const WIDS = WMAP.I.split(',').map(x => x ? (parseInt(x, 36) | 0) : 0);
 const WREV = new Map();
 WIDS.forEach((id, k) => { if (id) WREV.set(id, [Math.floor(k / WN), WS[k % WN]]); });
+/* mute groups (not in the generated table): ids from the desk's own parameter map */
+Object.assign(WMAP.G, {"/mgrp/1/name":"4496tv","/mgrp/1/mute":"r1jf9s","/mgrp/2/name":"1khvlrg","/mgrp/2/mute":"1yihvrb","/mgrp/3/name":"1jvhrah","/mgrp/3/mute":"1vgjy6y","/mgrp/4/name":"tnwe9u","/mgrp/4/mute":"jt0hxs","/mgrp/5/name":"1nqwow8","/mgrp/5/mute":"u36yk4","/mgrp/6/name":"1bfo7i","/mgrp/6/mute":"5jelwx","/mgrp/7/name":"vvmany","/mgrp/7/mute":"frftf9","/mgrp/8/name":"1pk6e84","/mgrp/8/mute":"yrrmkb"});
+for (let k = 1; k <= 8; k++) { WMAP.GM[`/mgrp/${k}/mute`] = { t: 'int', a: 0, b: 1, l: 'MUTE' }; WMAP.GM[`/mgrp/${k}/name`] = { t: 'str', l: 'NAME' }; }
 const GID = {}; for (const p in WMAP.G) { const id = parseInt(WMAP.G[p], 36) | 0; GID[p] = id; WREV.set(id, [-1, p]); }
 /* ids and definitions the desk reports itself (newer firmware can have more slots and models than the table) */
 const DYNID = {}, DEFM = {};
@@ -1483,7 +1489,7 @@ class App extends Component {
       const k = m[1] + '/' + m[2], cur = outs[k] || { grp: 'OFF', n: 1 }; outs[k] = m[3] === 'grp' ? { ...cur, grp: String(g[p]) } : { ...cur, n: +g[p] || 1 }; }
     o.outs = outs;
     const mv = { ...(st.monv || {}) }; let mc = false;
-    for (const p in this.gx) if (/^\/(cfg\/mon|\$ctl\/cfg\/lights|\$syscfg|cards|fx|io\/in\/OSC|\$stat|\$globals|\$ctl\/\$globals|\$ctl\/lib)\//.test(p)) { mv[p] = this.gx[p]; mc = true; }
+    for (const p in this.gx) if (/^\/(mgrp|cfg\/mon|\$ctl\/cfg\/lights|\$syscfg|cards|fx|io\/in\/OSC|\$stat|\$globals|\$ctl\/\$globals|\$ctl\/lib)\//.test(p)) { mv[p] = this.gx[p]; mc = true; }
     if (mc) o.monv = mv;
     return o;
   }
@@ -1718,7 +1724,7 @@ class App extends Component {
 
   renderMain(Hd) {
     const st = this.state, b = st.bank;
-    const FH = Math.round(Hd - 232 - (this.state.prefs.showIcons ? 28 : 0)), T = FH - 44;
+    const MSS = !!this.state.prefs.msStack, FH = Math.round(Hd - 232 - (this.state.prefs.showIcons ? 28 : 0) - (MSS ? 12 : 0)), T = FH - 44;
     const marks = [[1,'+10'],[0.875,'+5'],[0.75,'0'],[0.625,'-5'],[0.5,'-10'],[0.375,'-20'],[0.25,'-30'],[0.125,'-50'],[0,'-∞']]
       .map(m => { const c = Math.round((1 - m[0]) * T + 22); return { label: m[1], top: c - 7, tick: c }; });
     const segs = lv => { const o = []; for (let s = 17; s >= 0; s--) { const lit = lv > s / 18; o.push(s >= 16 ? (lit ? '#e0513f' : '#2f1714') : s >= 12 ? (lit ? '#e8a33d' : '#2f2414') : (lit ? '#62b85c' : '#16261a')); } return o; };
@@ -1728,8 +1734,8 @@ class App extends Component {
     const strip = (i, c0, j, isMain, tgt) => { const snd = SO && !tgt && i >= 0, c = snd ? { ...c0, v: c0.sends[SK] || 0, mute: (c0.sendOn || [])[SK] === false, pan: SK < 16 ? ((c0.sendPan || [])[SK] || 0) : 0 } : c0; return html`
       <div class="strip" style=${tgt ? `margin-left:8px;border-color:${tcol};box-shadow:0 0 14px ${tcol}55` : isMain ? 'margin-left:8px;border-color:#6a5232' : ''}>
         <button class="cname" style=${'background:' + (tgt ? tcol + ';font-size:15px;letter-spacing:.02em;color:#121110' : isMain ? (i >= 65 && i < 73 ? '#4fc9b7' : '#d9b56a') + ';font-size:15px;letter-spacing:.02em' : c.color) + (SI ? ';height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 4px 3px' : '')} aria-label=${'Open ' + (i === -1 ? st.chans[48].name : c.name) + '. Hold to ' + (isMain ? 'choose this fader' : 'edit name')}
-          onPointerDown=${() => { if (tgt) return; if (isMain) lpDown(() => this.setState({ mainPick: true })); else if (i >= 0 && i < 48) lpDown(() => this.setState({ nameEdit: { i } })); }} onPointerUp=${lpEnd} onPointerCancel=${lpEnd} onPointerLeave=${lpEnd}
-          onClick=${() => { if (this.lpDone) { this.lpDone = false; return; } const s0 = i === -1 ? 48 : i, last = this.state.lastTab, ok = s0 < 48 || ['home', 'eq', 'dyn'].includes(last);
+          onPointerDown=${e => { if (SI && !isMain && !tgt) this.swDown(e); if (tgt) return; if (isMain) lpDown(() => this.setState({ mainPick: true })); else if (i >= 0 && i < 48) lpDown(() => this.setState({ nameEdit: { i } })); }} onPointerMove=${e => { if (this.swMove(e)) lpEnd(); }} onPointerUp=${e => { lpEnd(); this.swUp(e); }} onPointerCancel=${e => { lpEnd(); this.swUp(e, true); }} onPointerLeave=${lpEnd}
+          onClick=${() => { if (this.swEat) { this.swEat = false; return; } if (this.lpDone) { this.lpDone = false; return; } const s0 = i === -1 ? 48 : i, last = this.state.lastTab, ok = s0 < 48 || ['home', 'eq', 'dyn'].includes(last);
             this.setState({ screen: this.state.prefs.back === 'last' && ok ? last : 'home', eqCh: s0, dynSlot: s0 >= 48 ? 'comp' : this.state.dynSlot }); }}>${SI ? html`<span style="width:28px;height:28px;flex:none;color:#121110;opacity:.85">${i === -1 || i === 48 || i >= 73 ? (c.icon > 0 ? this.wIcon(c.icon) : STRIPICON.main) : i >= 65 ? (c.icon > 0 ? this.wIcon(c.icon) : STRIPICON.mtx) : i >= 49 ? (c.icon > 0 ? this.wIcon(c.icon) : STRIPICON.bus) : this.wIcon(this.iconOf(i))}</span><span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${tgt ? c.name : i === -1 ? st.chans[48].name : c.name}</span>` : tgt ? c.name : i === -1 ? st.chans[48].name : c.name}</button>
         ${snd && SK >= 16 ? html`<div class="panmini" style=${`display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.12em;color:${tcol};border-color:${tcol}66`}>→ ${this.busLabel(SK).toUpperCase().slice(0, 9)}</div>` : html`<button class="panmini" aria-label=${(snd ? 'Send pan ' : 'Pan ') + panText(c.pan)} style=${snd ? `border-color:${tcol}88;box-shadow:inset 0 0 8px ${tcol}33` : ''}
           onPointerDown=${e => this.panDown(i, e)} onPointerMove=${e => this.panMove(e)} onPointerUp=${() => this.panUp()} onPointerCancel=${() => this.panUp()}>
@@ -1738,25 +1744,27 @@ class App extends Component {
             <span class="knob" style=${`left:${(c.pan + 1) / 2 * 100}%;width:18px;height:18px;margin:-9px 0 0 -9px`}></span>
           </span>
         </button>`}
-        <div class="ms">
+        <div class="ms" style=${MSS ? (isMain ? 'height:64px' : 'flex-direction:column;height:64px') : ''}>
           ${snd ? html`<button onClick=${() => this.setSendArr(i, 'sendOn', SK, c.mute)} aria-pressed=${String(!c.mute)} aria-label=${'Send to ' + this.busLabel(SK) + (c.mute ? ' off' : ' on')}
             style=${!c.mute ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>${c.mute ? 'OFF' : 'ON'}</button>` : html`<button onClick=${() => this.upd(i, { mute: !c.mute })} aria-pressed=${String(c.mute)}
             style=${c.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>MUTE</button>`}
           ${!isMain && html`<button onClick=${() => this.upd(i, { solo: !c.solo })} aria-pressed=${String(c.solo)}
             style=${c.solo ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : 'background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a'}>SOLO</button>`}
         </div>
-        <div class="dbr">${dbText(c.v)}</div>
+        ${!MSS && html`<div class="dbr">${dbText(c.v)}</div>`}
         <button class="fader" style=${'height:' + FH + 'px'} aria-label=${'Fader ' + dbText(c.v) + ' dB'}
           onPointerDown=${e => this.faderDown(i, e, T, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
           ${marks.map(m => html`<span class="mk" style=${'top:' + m.top + 'px'}>${m.label}</span><span class="tk" style=${'top:' + m.tick + 'px'}></span>`)}
           <span class="slot"></span>
           ${this.mtr(st.lv[j][0], st.lv[j][1], T, st.pk[j][0], st.pk[j][1])}
           <span class="cap" style=${'top:' + Math.round((1 - c.v) * T) + 'px'}></span>
+          ${MSS && html`<span class="dbr" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${dbText(c.v)}</span>`}
         </button>
       </div>`; };
     const strips = [];
     for (let j = 0; j < 8; j++) { const s0 = bankIdx(b, j);
       strips.push(s0 === -2 || (SO && (SK < 16 ? s0 >= 48 : s0 >= 65 && s0 <= 72)) ? html`<div style="flex:1 1 0;min-width:0"></div>` : s0 === 48 ? (SO ? strip(48, { ...st.chans[48], color: '#d9b56a' }, j, false) : strip(-1, { ...st.main, name: st.chans[48].name, color: '#d9b56a' }, j, false)) : strip(s0, st.chans[s0], j, false)); }
+    const bankStrips = strips.splice(0, 8);
     strips.push(SO ? strip(TI, { ...st.chans[TI], name: this.busLabel(SK) }, 8, true, true) : MS === 48 ? strip(-1, st.main, 8, true) : strip(MS, st.chans[MS], 8, true));
     const banks = ['Ch 1–8','Ch 9–16','Ch 17–24','Ch 25–32','Ch 33–40','Aux 1–8','Bus 1–8','Bus 9–16','Matrix 1–8','Main 1–4'];
     /* a colour per kind of strip on the layer buttons */
@@ -1765,40 +1773,47 @@ class App extends Component {
     return html`
       <header class="topbar" style="height:56px;position:relative;overflow:hidden;isolation:isolate;z-index:0">
         <div class="wood" style="width:18px;align-self:stretch"></div>
-        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 14}px;${SO ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
+        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 26 + 6 + 46 + 10}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
           <div style="display:flex;flex-direction:column;line-height:1;gap:2px">
-            <span style="font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase">Mixer · Main</span>
-            <span style="font-size:25px;font-weight:700;letter-spacing:.05em">LR MIX</span>
+            <span style="font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase;white-space:nowrap">Mixer · Main</span>
+            <span style="font-size:25px;font-weight:700;letter-spacing:.05em;white-space:nowrap">LR MIX</span>
           </div>
           ${this.connPill()}
-          <div style="flex:1;min-width:0;display:flex;justify-content:center">
-            <span style="min-width:0;font-family:var(--mono);font-size:12px;color:#cbbd9f;padding:6px 14px;border:1px solid #3a342c;border-radius:999px;background:#151311;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">SCENE · [SCENE NAME]</span>
-          </div>
+          <span style="flex:1"></span>
           <nav style="display:flex;gap:6px">
+            ${!NATIVE && html`<button class="navbtn" onClick=${() => this.toggleFullscreen()} aria-label="Toggle full screen">${IC.full}<span>${st.isFs ? 'Exit' : 'Full'}</span></button>`}
             <button class="navbtn hot" aria-label="Player. Hold for its fader"
               onPointerDown=${() => { this.plLong = false; clearTimeout(this.plT); this.plT = setTimeout(() => { this.plLong = true; this.setState({ plPop: true, plPick: false }); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }, 480); }}
               onPointerUp=${() => clearTimeout(this.plT)} onPointerCancel=${() => clearTimeout(this.plT)} onPointerLeave=${() => clearTimeout(this.plT)}
               onClick=${() => { if (this.plLong) { this.plLong = false; return; } this.setState({ screen: 'rec', recView: 'play', recAnim: false }); }}>${IC.player}<span>Player</span></button>
            <button class="navbtn hot" aria-label="Recorder" onClick=${() => this.setState({ screen: 'rec', recView: 'rec', recAnim: false })} style=${this.state.rec && this.state.rec.state === 'REC' ? 'background:#3a1412;border-color:#ff3b2f;color:#ffb0a8;box-shadow:0 0 12px rgba(255,59,47,.45)' : ''}>
             <span style=${`width:20px;height:20px;border-radius:50%;background:${this.state.rec && this.state.rec.state === 'REC' ? '#ff3b2f' : '#8a2a22'};box-shadow:${this.state.rec && this.state.rec.state === 'REC' ? '0 0 10px #ff3b2f' : 'none'}`}></span><span>Rec</span></button>
-            <button class="navbtn" aria-label="FX rack" onClick=${() => this.setState({ screen: 'fx' })}><span style="font:italic 900 27px/1 'Futura','Avenir Next','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
+            <button class="navbtn" onClick=${() => this.setState({ screen: 'lib' })}>${IC.scenes}<span>Library</span></button>
             <button class="navbtn" onClick=${() => this.setState({ screen: 'osc' })}>${IC.osc}<span>Osc</span></button>
           <button class="navbtn" onClick=${() => this.setState({ screen: 'mon' })}>${IC.phones}<span>Phones</span></button>
+            <button class="navbtn" aria-label="FX rack" onClick=${() => this.setState({ screen: 'fx' })}><span style="font:italic 900 27px/1 'Futura','Avenir Next','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
           <button class="navbtn" onClick=${() => this.setState({ screen: 'routing' })}>${IC.route}<span>Routing</span></button>
-            <button class="navbtn" onClick=${() => this.setState({ screen: 'lib' })}>${IC.scenes}<span>Library</span></button>
             <button class="navbtn" onClick=${() => this.setState({ screen: 'settings' })}>${IC.gear}<span>הגדרות</span></button>
-            ${!NATIVE && html`<button class="navbtn" onClick=${() => this.toggleFullscreen()} aria-label="Toggle full screen">${IC.full}<span>${st.isFs ? 'Exit' : 'Full'}</span></button>`}
           </nav>
         </div>
         ${this.sofRow()}
+        ${this.mgRow()}
+        ${this.mgBtn()}
         ${this.sofBtn()}
       </header>
       <div style="flex:1;min-height:0;display:flex;gap:8px;padding:16px 0 14px">
         <div class="wood" style="width:18px;flex:none;box-shadow:inset -2px 0 4px rgba(0,0,0,.5)"></div>
-        <div style="flex:1;min-width:0;display:flex;gap:6px">${strips}</div>
+        <div style="flex:1;min-width:0;display:flex;gap:6px">
+          <div style="flex:8 1 0;min-width:0;overflow:hidden;display:flex"><div class="bankmove" style="flex:1;min-width:0;display:flex;gap:6px;will-change:transform">${bankStrips}</div></div>
+          ${strips}</div>
         <div style=${`width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
           <span style=${`font-size:11px;letter-spacing:.16em;color:${SO ? tcol : '#b8a78a'};text-transform:uppercase;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:${SO ? 700 : 400}`}>${SO ? 'Sends → ' + this.busLabel(SK) : 'Layers'}</span>
-          ${banks.map((l, n) => SO && (SK < 16 ? n > 5 : n === 8) ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} onClick=${() => this.setState({ bank: n, lv: Array.from({ length: 9 }, () => [0, 0]), pk: Array.from({ length: 9 }, () => [0, 0]) })}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
+          ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 5 : n === 8), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
+            return html`<button class=${'layer' + (on ? ' on' : '')} disabled=${off} aria-label=${l} onClick=${() => this.goBank(n)}
+              style=${`height:auto;padding:4px 2px;flex-direction:column;justify-content:center;gap:2px;position:relative;overflow:hidden;${off ? 'opacity:.25;cursor:default' : ''}`}>
+              <i style=${`position:absolute;left:8px;right:8px;top:5px;width:auto;height:3px;background:${bankCol(n)};opacity:${on ? 1 : 0.7};box-shadow:${on ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>
+              <span style="font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8">${k1}</span><span style="font-size:19px;font-weight:800">${k2}</span></button>`; })}</div>` :
+          banks.map((l, n) => SO && (SK < 16 ? n > 5 : n === 8) ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
         </div>
         <div class="wood" style="width:18px;flex:none;box-shadow:inset 2px 0 4px rgba(0,0,0,.5)"></div>
       </div>
@@ -1820,6 +1835,33 @@ class App extends Component {
       ${st.plPop && this.renderPlayerFader(Hd)}`;
   }
 
+  goBank(n) { this.setState({ bank: n, lv: Array.from({ length: 9 }, () => [0, 0]), pk: Array.from({ length: 9 }, () => [0, 0]) }); }
+  /* the layer a swipe moves to: the next one that is usable in the current mode */
+  bankStep(d) {
+    const st = this.state, ok = n => !(st.sofOn && (st.sof < 16 ? n > 5 : n === 8));
+    for (let n = st.bank + d; n >= 0 && n <= 9; n += d) if (ok(n)) return n;
+    return -1;
+  }
+  swDown(e) { this.sw = { x: e.clientX, y: e.clientY, on: false, el: document.querySelector('.bankmove') }; }
+  swMove(e) {
+    const w = this.sw; if (!w || !w.el) return false;
+    const dx = e.clientX - w.x, dy = e.clientY - w.y, sc = this.dims().s || 1;
+    if (!w.on) { if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.3) return false; w.on = true; capture(e); w.el.style.transition = 'none'; }
+    const nx = this.bankStep(dx < 0 ? 1 : -1) < 0 ? dx / 4 : dx;   /* at the end of the layers it only gives a little */
+    w.el.style.transform = `translateX(${nx / sc}px)`; w.dx = dx; return true;
+  }
+  swUp(e, cancel) {
+    const w = this.sw; this.sw = null; if (!w || !w.on || !w.el) return;
+    this.swEat = true; setTimeout(() => { this.swEat = false; }, 350);
+    const el = w.el, W = el.offsetWidth + 6, dir = w.dx < 0 ? 1 : -1, n = cancel ? -1 : this.bankStep(dir);
+    if (n < 0 || Math.abs(w.dx) < 70) { el.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; el.style.transform = 'translateX(0)'; return; }
+    el.style.transition = 'transform .2s cubic-bezier(.5,0,.9,.6)'; el.style.transform = `translateX(${-dir * W}px)`;
+    setTimeout(() => {
+      this.goBank(n);
+      requestAnimationFrame(() => { el.style.transition = 'none'; el.style.transform = `translateX(${dir * W}px)`; void el.offsetWidth;
+        el.style.transition = 'transform .3s cubic-bezier(.15,.75,.25,1)'; el.style.transform = 'translateX(0)'; });
+    }, 190);
+  }
   /* ---------- sends on faders: the top row turns into bus/matrix picks ---------- */
   sofToggle() {
     const st = this.state, on = !st.sofOn;
@@ -1832,13 +1874,35 @@ class App extends Component {
   }
   sofBtn() {
     const on = this.state.sofOn, n = NATIVE ? 5 : 6, navW = 66 + 60 * (n - 1) + 6 * (n - 1), W = 140;
-    const left = DW - 14 - W;
-    return html`<button onClick=${() => this.sofToggle()} aria-pressed=${String(on)} aria-label=${on ? 'Leave sends on faders' : 'Sends on faders'}
+    const left = DW - 26 - W;   /* exactly over the layer column */
+    return html`<button onClick=${() => { if (this.state.mgOn) this.setState({ mgOn: false }); this.sofToggle(); }} aria-pressed=${String(on)} aria-label=${on ? 'Leave sends on faders' : 'Sends on faders'}
       style=${`position:absolute;top:5px;left:${left}px;width:${W}px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
         font-weight:800;font-size:17px;letter-spacing:.14em;transition:left .5s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s,color .35s,border-color .35s;
         ${on ? 'background:radial-gradient(ellipse at 50% 40%,#5a4320,#2a1f10 75%);color:#ffe3ad;border:1.5px solid #f3c27a;box-shadow:0 0 16px rgba(243,194,122,.6),inset 0 0 14px rgba(243,194,122,.45)'
              : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)'}`}>
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 9l4 3-4 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>SENDS</button>`;
+  }
+  /* mute groups: a small square next to SENDS opens their buttons on the top bar; the mixer stays usable under it */
+  mgBtn() {
+    const on = !!this.state.mgOn, mv = this.state.monv || {}, any = [1, 2, 3, 4, 5, 6, 7, 8].some(k => +mv[`/mgrp/${k}/mute`] === 1);
+    return html`<button onClick=${() => { const o = !this.state.mgOn; this.setState({ mgOn: o }); if (o && this.isLinked()) this.reqG(['/mgrp/']); }} aria-pressed=${String(on)} aria-label=${on ? 'Close mute groups' : 'Mute groups'}
+      style=${`position:absolute;top:5px;left:${DW - 26 - 140 - 6 - 46}px;width:46px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+        font-weight:800;font-size:9px;letter-spacing:.08em;transition:box-shadow .3s,background .3s;
+        ${on ? 'background:radial-gradient(ellipse at 50% 40%,#5a2018,#2a110d 75%);color:#ffd0c8;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(255,107,90,.55)'
+             : any ? 'background:#2a1513;color:#ffb0a8;border:1.5px solid #d0392b;box-shadow:0 0 10px rgba(208,57,43,.5)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a'}`}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>MUTE</button>`;
+  }
+  mgRow() {
+    const st = this.state, on = !!st.mgOn, mv = st.monv || {};
+    return html`<div style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 46 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:1;
+        background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .45s cubic-bezier(.2,.8,.2,1),opacity .3s;${on ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
+      ${[1, 2, 3, 4, 5, 6, 7, 8].map(k => { const P = `/mgrp/${k}/mute`, m = +mv[P] === 1, nm = String(mv[`/mgrp/${k}/name`] || '').trim();
+        return html`<button aria-pressed=${String(m)} aria-label=${'Mute group ' + k + (nm ? ' ' + nm : '') + (m ? ' muted' : '')} onClick=${() => this.monSet(P, m ? 0 : 1)}
+          style=${`flex:1 1 0;min-width:0;height:46px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px;
+            ${m ? 'background:#d0392b;color:#fff6ee;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(208,57,43,.6)' : 'background:#2a1513;color:#e0a59c;border:1px solid #5a2a24'}`}>
+          <span style="font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.85">MUTE ${k}</span>
+          <span style="max-width:100%;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm || (m ? 'MUTED' : 'GROUP ' + k)}</span></button>`; })}
+    </div>`;
   }
   sofRow() {
     const st = this.state, on = st.sofOn, ks = [...Array(24).keys()];
@@ -1847,10 +1911,10 @@ class App extends Component {
       onPointerMove: e => { const d = this.rowDr; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 5) d.moved = true; if (d.moved) e.currentTarget.scrollLeft = d.sl - dx / (this.dims().s || 1); },
       onPointerUp: () => { setTimeout(() => { this.rowDr = null; }, 0); }, onPointerLeave: () => { this.rowDr = null; }
     };
-    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${14 + 140 + 12}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
-        background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${on ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
+    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 46 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
+        background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${on && !st.mgOn ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       ${ks.map(k => { const sel = k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
-        return html`<button onClick=${() => { if (this.rowDr && this.rowDr.moved) return; this.sofPick(k); }} aria-pressed=${String(sel)}
+        return html`<button onClick=${() => { if (this.rowDr && this.rowDr.moved) return; if (sel) this.sofToggle(); else this.sofPick(k); }} aria-pressed=${String(sel)}
           style=${`flex:none;width:104px;height:44px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:0 9px;text-align:left;position:relative;overflow:hidden;
             ${sel ? `background:${col}33;border:1.5px solid ${col};box-shadow:0 0 12px ${col}88,inset 0 0 10px ${col}55` : 'background:#161412;border:1px solid #302b25'}`}>
           <i style=${`position:absolute;left:0;top:0;bottom:0;width:4px;background:${ch && ch.color || col}`}></i>
@@ -2173,10 +2237,15 @@ class App extends Component {
     const lbls = [0, 1, 2].map(b => Array.from({ length: 8 }, (_, k) => this.busLabel(b * 8 + k)));
     const bl = ['Bus 1–8','Bus 9–16','Matrix 1–8'];
     const close = () => this.setState({ sendPop: null });
+    /* a send pinned to this strip: its fader sits next to the strip's own fader every time this window opens */
+    const pins = st.prefs.pinSend || {}, pk = this.hasSends(sp.i) && pins[sp.i] !== undefined ? +pins[sp.i] : -1, pick = !!sp.pick && this.hasSends(sp.i);
+    const setPin = k => this.setPref({ pinSend: { ...(this.state.prefs.pinSend || {}), [sp.i]: k } });
+    const unPin = () => { const o = { ...(this.state.prefs.pinSend || {}) }; delete o[sp.i]; this.setPref({ pinSend: o }); };
+    const kLbl = k => k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15), FH2 = Math.max(180, Hd - 68 - 24 - 32 - 38 - 30 - 20);
     return html`
       <button class="scrim" aria-label="Close sends" onClick=${close}></button>
-      <div class="pop" style=${`left:70px;top:34px;width:1040px;height:${Hd - 68}px;padding:12px 14px;gap:10px;flex-direction:row`}>
-        <div style="width:122px;flex:none;display:flex;flex-direction:column;gap:8px">
+      <div class="pop" style=${`left:${pk >= 0 ? 34 : 70}px;top:34px;width:${pk >= 0 ? DW - 68 : 1040}px;height:${Hd - 68}px;padding:12px 14px;gap:10px;flex-direction:row`}>
+        <div style=${`width:${pk >= 0 ? 108 : 122}px;flex:none;display:flex;flex-direction:column;gap:8px`}>
           ${this.hasSends(sp.i) && (() => { const go = d => this.setState({ sendPop: { i: sp.i < 48 ? (sp.i + d + 48) % 48 : 49 + ((sp.i - 49 + d + 16) % 16), bank: sb } }); const ab = 'flex:1;height:58px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2e2924,#1a1714);border:1px solid #5a4630;color:var(--brass-hi)';
             return html`<div style="display:flex;gap:8px">
               <button aria-label="Previous channel" style=${ab} onClick=${() => go(-1)}><svg width="30" height="30" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -2184,30 +2253,47 @@ class App extends Component {
           <span style=${`padding:10px 8px;border-radius:8px;background:${sc.color};color:#121110;font-size:19px;font-weight:800;letter-spacing:.03em;text-align:center;word-break:break-word;line-height:1.15`}>${sc.name}
             <span style="display:block;font-family:var(--mono);font-size:11px;font-weight:600;opacity:.7;margin-top:3px">${sp.i < 40 ? 'CH ' + pad2(sp.i + 1) : sp.i < 48 ? 'AUX ' + (sp.i - 39) : sp.i <= 64 ? 'BUS ' + (sp.i - 48) : ''}</span></span>
           <span style="font-size:13px;font-weight:700;letter-spacing:.16em;color:#9b927f;text-align:center">SENDS</span>
-          ${bl.map((l, n) => html`<button class=${'pill' + (n === sb ? ' on' : '')} style="height:54px;font-size:16px" onClick=${() => this.setState({ sendPop: { i: sp.i, bank: n } })}>${l}</button>`)}
+          ${bl.map((l, n) => html`<button class=${'pill' + (n === sb ? ' on' : '')} style=${`height:54px;font-size:${pk >= 0 ? 14 : 16}px;white-space:nowrap`} onClick=${() => this.setState({ sendPop: { i: sp.i, bank: n } })}>${l}</button>`)}
           <span style="flex:1"></span>
+          ${this.hasSends(sp.i) && html`<button aria-pressed=${String(pick || pk >= 0)} aria-label=${pk >= 0 ? 'Remove the pinned fader ' + kLbl(pk) : pick ? 'Cancel choosing' : 'Pin a send fader next to this strip'}
+            onClick=${() => pk >= 0 ? unPin() : this.setState({ sendPop: { ...sp, pick: !pick } })}
+            style=${`height:52px;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:800;letter-spacing:.08em;
+              ${pick ? 'background:#3a2a10;border:1.5px solid #f3c27a;color:#ffe3ad;box-shadow:0 0 14px rgba(243,194,122,.55)' : pk >= 0 ? 'background:#1b272b;border:1.5px solid #8fd3e0;color:#cfe0e5' : 'background:#141210;border:1px solid #6a5232;color:var(--brass-hi)'}`}>
+            <span style="font-size:14px">${pick ? 'CHOOSE…' : pk >= 0 ? 'UNPIN' : 'PIN FADER'}</span>
+            <span style="font-size:10px;opacity:.8">${pick ? 'tap a send' : pk >= 0 ? kLbl(pk) : 'next to the fader'}</span></button>`}
           ${this.hasSends(sp.i) && html`<button aria-pressed=${String(st.prefs.sendMeters !== false)} onClick=${() => this.setPref({ sendMeters: st.prefs.sendMeters === false })}
             style=${`height:46px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;letter-spacing:.08em;${st.prefs.sendMeters !== false ? 'background:#16221a;border:1px solid #4f8a5c;color:#9fe0a8' : 'background:#141210;border:1px solid #3a342c;color:#8a8170'}`}>${st.prefs.sendMeters !== false ? 'METERS ON' : 'METERS OFF'}</button>`}
           <button onClick=${close} style="height:66px;border-radius:12px;cursor:pointer;font-size:20px;font-weight:800;letter-spacing:.14em;color:#1a1405;background:linear-gradient(180deg,#f3c27a,#c9933f);border:1px solid #f3c27a;box-shadow:0 0 18px rgba(243,194,122,.45),inset 0 1px 0 rgba(255,255,255,.4)">DONE</button>
         </div>
         <div style="flex:1;min-height:0;display:flex;gap:10px">
           ${lbls[sb].map((l, k) => { const v = sc.sends[sb * 8 + k], self = sp.i >= 49 && sb * 8 + k === sp.i - 49; return html`
-            <div aria-disabled=${String(self)} style=${`flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:8px;background:#161412;border:1px solid #2c2721;${self ? 'opacity:.25;pointer-events:none' : ''}`}>
+            <div aria-disabled=${String(self)} style=${`position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:8px;background:#161412;border:1px solid ${pick ? '#f3c27a' : '#2c2721'};${self ? 'opacity:.25;pointer-events:none' : ''}`}>
+              ${pick && html`<button aria-label=${'Pin ' + l} onClick=${() => { setPin(sb * 8 + k); this.setState({ sendPop: { i: sp.i, bank: sb } }); }}
+                style="position:absolute;inset:0;z-index:3;border-radius:8px;cursor:pointer;border:none;background:rgba(42,32,16,.55);color:#ffe3ad;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px;letter-spacing:.1em">
+                <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>PIN</button>`}
               ${(() => { const tc = (st.chans[sofIdx(sb * 8 + k)] || {}).color || '#5a5144'; return html`<span style=${`width:100%;box-sizing:border-box;padding:3px 4px;border-radius:5px;text-align:center;font-size:14px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#121110;background:${tc};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${l}</span>`; })()}
               ${(() => { const kk = sb * 8 + k, isOn = (sc.sendOn || [])[kk] !== false; return html`<button aria-pressed=${String(isOn)} aria-label=${l + ' send ' + (isOn ? 'on' : 'off')} onClick=${() => this.setSendArr(sp.i, 'sendOn', kk, !isOn)}
                 style=${`width:100%;height:32px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;${isOn ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>${isOn ? 'ON' : 'OFF'}</button>`; })()}
               <span style="font-family:var(--mono);font-size:11px;color:#d9cdb3">${dbText(v)}</span>
               <div style="flex:1;min-height:0;display:flex;gap:2px;align-items:stretch">
-              <button class="fader" style="width:60px;min-height:0" aria-label=${l + ' send ' + dbText(v)}
+              <button class="fader" style=${`width:${pk >= 0 ? 52 : 60}px;min-height:0`} aria-label=${l + ' send ' + dbText(v)}
                 onPointerDown=${e => { capture(e); this.sr = e.currentTarget.getBoundingClientRect(); this.busSend(k, e.clientY); }}
                 onPointerMove=${e => this.busSend(k, e.clientY)} onPointerUp=${() => { this.sr = null; }} onPointerCancel=${() => { this.sr = null; }}>
-                <span style="position:absolute;left:27px;width:6px;top:12px;bottom:12px;border-radius:3px;background:#070606;box-shadow:0 0 0 1px #2c2721"></span>
-                <span style=${`position:absolute;left:27px;width:6px;bottom:12px;height:calc(${v.toFixed(4)} * (100% - 52px) + 2px);border-radius:3px;background:#c9a25a;opacity:.55`}></span>
-                <span class="cap" style=${`left:12px;width:36px;height:28px;top:calc(${(1 - v).toFixed(4)} * (100% - 52px) + 12px)`}></span>
+                <span style=${`position:absolute;left:${pk >= 0 ? 23 : 27}px;width:6px;top:12px;bottom:12px;border-radius:3px;background:#070606;box-shadow:0 0 0 1px #2c2721`}></span>
+                <span style=${`position:absolute;left:${pk >= 0 ? 23 : 27}px;width:6px;bottom:12px;height:calc(${v.toFixed(4)} * (100% - 52px) + 2px);border-radius:3px;background:#c9a25a;opacity:.55`}></span>
+                <span class="cap" style=${`left:${pk >= 0 ? 8 : 12}px;width:36px;height:28px;top:calc(${(1 - v).toFixed(4)} * (100% - 52px) + 12px)`}></span>
               </button>
               ${st.prefs.sendMeters !== false && !self && (() => { const m = (st.sendLv || [])[k] || [0, 0]; return this.mtr(m[0], m[1], Hd - 238, 0, 0, 'position:relative;left:auto;top:auto;flex:none;align-self:center'); })()}
               </div>
             </div>`; })}
+          ${pk >= 0 && (() => { const v = sc.sends[pk] || 0, isOn = (sc.sendOn || [])[pk] !== false, tc = (st.chans[sofIdx(pk)] || {}).color || (pk < 16 ? '#c9a25a' : '#4fc9b7');
+            return html`<div style="width:96px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:8px;background:#121a1c;border:1.5px solid #8fd3e0;margin-left:2px;box-shadow:0 0 14px rgba(143,211,224,.2)">
+              <span style=${`width:100%;box-sizing:border-box;padding:3px 4px;border-radius:5px;text-align:center;font-size:13px;font-weight:800;text-transform:uppercase;color:#121110;background:${tc};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${this.busLabel(pk)}</span>
+              <button aria-pressed=${String(isOn)} aria-label=${this.busLabel(pk) + ' send ' + (isOn ? 'on' : 'off')} onClick=${() => this.setSendArr(sp.i, 'sendOn', pk, !isOn)}
+                style=${`width:100%;height:32px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;${isOn ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>${isOn ? 'ON' : 'OFF'}</button>
+              <span style="font-family:var(--mono);font-size:12px;color:#cfe0e5">${dbText(v)}</span>
+              ${this.vfader('pin' + sp.i, v, x => this.setSend(sp.i, pk, x), FH2, tc, this.busLabel(pk))}
+              <span style="font-size:10px;font-weight:700;letter-spacing:.14em;color:#8fd3e0">PINNED</span></div>`; })()}
           <div style="width:124px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:8px;background:#1a1714;border:1.5px solid #6a5232;margin-left:2px">
             <span style=${`width:100%;padding:5px 4px;border-radius:5px;text-align:center;font-size:13px;font-weight:800;color:#121110;background:${sc.color};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${sc.name}</span>
             <button onClick=${() => this.upd(sp.i, { mute: !sc.mute })} aria-pressed=${String(sc.mute)} style=${`width:100%;height:32px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;${sc.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #d0392b' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>MUTE</button>
@@ -2517,7 +2603,6 @@ class App extends Component {
           ${D && this.modelBtn()}
           ${!D && this.isLinked() && st.eqMdl !== 'STD' && html`<span style="padding:4px 10px;border-radius:6px;border:1px solid #8a6a3a;font-size:13px;color:#f3c27a">Desk runs EQ model ${st.eqMdl} · shown: STD</span>`}
           ${!D && rangeBtn(36)}${!D && rtaBtn(36)}${!D && bypBtn('', 'small')}
-          <button class="small" aria-label="Full screen" onClick=${() => this.updEq({ fs: true })} style="width:56px;height:40px;display:flex;align-items:center;justify-content:center;padding:0;border-color:#8a6a3a;background:#2a2014;color:var(--brass-hi)">${IC.full}</button>
         `) : html`
         <header style="height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;background:#161412;border-bottom:1px solid #2c2721">
           <span style=${'font-size:15px;font-weight:700;letter-spacing:.08em;color:' + ch.color}>${ch.name.toUpperCase()} · ${D ? 'DYNAMIC EQ' : 'EQ'}</span>
@@ -2530,6 +2615,8 @@ class App extends Component {
           onPointerDownCapture=${e => this.ptrDown(e)}
           onPointerMoveCapture=${e => { if (this.pinch) { this.gMove(e); e.stopPropagation(); } }}
           onPointerUpCapture=${e => this.ptrGone(e)} onPointerCancelCapture=${e => this.ptrGone(e)} onLostPointerCaptureCapture=${e => this.ptrGone(e)}>
+          <button aria-label=${q.fs ? 'Exit full screen' : 'Full screen'} onPointerDown=${e => e.stopPropagation()} onClick=${e => { e.stopPropagation(); this.updEq({ fs: !q.fs }); }}
+            style="position:absolute;right:8px;top:8px;z-index:6;width:54px;height:46px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:10px;cursor:pointer;border:1.5px solid #c9a25a;background:rgba(42,32,20,.88);color:#ffe3ad;box-shadow:0 0 14px rgba(243,194,122,.35),0 3px 10px rgba(0,0,0,.6)">${q.fs ? IC.unfull : IC.full}</button>
           <button aria-label="EQ graph. Pinch anywhere to change the selected band's Q" onPointerDown=${e => this.eqBgDown(e)} ...${gEv} onWheel=${wheel}
             style="position:absolute;inset:0;padding:0;border:none;background:transparent;touch-action:none;cursor:default">
             <svg class="fxpic" width=${W} height=${H} viewBox=${`0 0 ${W} ${H}`} aria-hidden="true" style="display:block">
@@ -5695,7 +5782,7 @@ class App extends Component {
       </header>
       ${(st.routeTab || 'out') === 'ch' ? this.renderRouteChannels(Hd) : (st.routeTab || 'out') === 'src' ? this.renderRouteSources(Hd) : html`
       <div style="flex:1;min-height:0;display:flex;gap:12px;padding:12px 14px">
-        <nav style="width:200px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto">
+        <nav class=${st.prefs.routeGrid ? 'rgrid' : ''} style="width:200px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto">
           ${OUTG.map(G => { const on = G.id === g, u = used(G.id); return html`<button onClick=${() => this.setState({ routeGrp: G.id })} aria-pressed=${String(on)}
             style=${`min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:8px;cursor:pointer;text-align:left;${on ? 'background:#2a2014;border:1px solid var(--brass);color:var(--brass-hi)' : 'background:#141210;border:1px solid #2c2721;color:#e9dcc2'}`}>
             <span style="flex:1;font-weight:600;font-size:16px">${G.name}</span>
@@ -5846,7 +5933,7 @@ class App extends Component {
     const gN = pre ? clamp((I.gain - sp.min) / (sp.step * sp.n), 0, 1) : 0;
     return html`
       <div style="flex:1;min-height:0;display:flex;gap:10px;padding:12px 14px">
-        <nav style="width:170px;flex:none;display:flex;flex-direction:column;gap:4px;overflow-y:auto">
+        <nav class=${this.state.prefs.routeGrid ? 'rgrid' : ''} style=${`width:${this.state.prefs.routeGrid ? 200 : 170}px;flex:none;display:flex;flex-direction:column;gap:4px;overflow-y:auto`}>
           ${GROUPS.map(x => html`<button onClick=${() => this.setState({ routeSrc: x.id, srcSel: { grp: x.id, n: 1 } })} aria-pressed=${String(x.id === g)}
             style=${`min-height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;cursor:pointer;text-align:left;${x.id === g ? 'background:#2a2014;border:1px solid var(--brass);color:var(--brass-hi)' : 'background:#141210;border:1px solid #2c2721;color:#e9dcc2'}`}>
             <span style="flex:1;font-weight:600;font-size:15px">${x.name}</span>${PRE.has(x.id) && html`<span style="font-size:10px;letter-spacing:.1em;color:#9b927f">PRE</span>`}</button>`)}
@@ -6014,6 +6101,35 @@ class App extends Component {
           <div style="display:flex;gap:12px">
             ${opt(!P.showIcons, 'בלי סמלים', 'רק השם, כמו במיקסר.', () => this.setPref({ showIcons: false }), html`${tag('KICK', '#e0566a')}${tag('VOX', '#45aee8')}`)}
             ${opt(!!P.showIcons, 'עם סמלים', 'שם וסמל בריבוע צבעוני.', () => this.setPref({ showIcons: true }), html`${tag('KICK', '#e0566a', 31)}${tag('VOX', '#45aee8', 29)}`)}
+          </div>
+        </section>
+        <section class="sec" style="gap:12px;padding:16px">
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">כפתורי השכבות במסך הראשי</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center">הכפתורים מימין שמחליפים בין ערוצים 1–8, 9–16 וכו'.</span>
+          <div style="display:flex;gap:12px">
+            ${opt(!P.layerGrid, 'מלבנים', 'אחד מתחת לשני, כמו היום.', () => this.setPref({ layerGrid: false }), html`<span style="width:58px;display:flex;flex-direction:column;gap:3px">${[1, 0, 0, 0, 0].map(o => html`<span style=${`height:8px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
+            ${opt(!!P.layerGrid, 'זוגות ריבועים', 'שני ריבועים בכל שורה, גדולים יותר ללחיצה.', () => this.setPref({ layerGrid: true }), html`<span style="width:58px;display:grid;grid-template-columns:1fr 1fr;gap:3px">${[1, 0, 0, 0, 0, 0].map(o => html`<span style=${`height:15px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
+          </div>
+        </section>
+        <section class="sec" style="gap:12px;padding:16px">
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">כפתורי MUTE ו-SOLO במסך הראשי</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center">אחד מתחת לשני הכפתורים גדולים ונוחים יותר, ומספר העוצמה עובר לתחתית הפיידר.</span>
+          <div style="display:flex;gap:12px">
+            ${(() => { const ms = (stack) => html`<span style="width:46px;display:flex;flex-direction:column;align-items:stretch;gap:3px">
+                <span style=${`display:flex;flex-direction:${stack ? 'column' : 'row'};gap:2px`}><span style=${`flex:1;height:${stack ? 11 : 12}px;border-radius:2px;background:#5a2018;font:800 6px/${stack ? 11 : 12}px sans-serif;color:#ffb0a8;text-align:center`}>MUTE</span><span style=${`flex:1;height:${stack ? 11 : 12}px;border-radius:2px;background:#4a3d1a;font:800 6px/${stack ? 11 : 12}px sans-serif;color:#ffe08a;text-align:center`}>SOLO</span></span>
+                ${!stack && html`<span style="font:700 7px/1 monospace;color:#cbbd9f;text-align:center">-2.0</span>`}
+                <span style="position:relative;height:30px;border-radius:2px;background:#151311"><span style="position:absolute;left:21px;top:3px;bottom:3px;width:3px;background:#2c2721"></span><span style="position:absolute;left:14px;top:9px;width:17px;height:7px;border-radius:2px;background:#d9cdb3"></span></span>
+                ${stack && html`<span style="font:700 7px/1 monospace;color:#cbbd9f;text-align:center">-2.0</span>`}</span>`;
+              return html`${opt(!P.msStack, 'זה לצד זה', 'שני ריבועים קטנים, המספר מעל הפיידר.', () => this.setPref({ msStack: false }), ms(false))}
+                ${opt(!!P.msStack, 'אחד מתחת לשני', 'שני מלבנים גדולים, המספר מתחת לפיידר.', () => this.setPref({ msStack: true }), ms(true))}`; })()}
+          </div>
+        </section>
+        <section class="sec" style="gap:12px;padding:16px">
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">רשימת הקבוצות בראוטינג</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center">הרשימה בצד שמאל של מסך הראוטינג (יציאות ומקורות).</span>
+          <div style="display:flex;gap:12px">
+            ${opt(!P.routeGrid, 'מלבנים שוכבים', 'אחד מתחת לשני, עם המונה בצד.', () => this.setPref({ routeGrid: false }), html`<span style="width:58px;display:flex;flex-direction:column;gap:3px">${[1, 0, 0, 0, 0].map(o => html`<span style=${`height:8px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
+            ${opt(!!P.routeGrid, 'זוגות ריבועים', 'שני ריבועים בכל שורה.', () => this.setPref({ routeGrid: true }), html`<span style="width:58px;display:grid;grid-template-columns:1fr 1fr;gap:3px">${[1, 0, 0, 0, 0, 0].map(o => html`<span style=${`height:15px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
           </div>
         </section>
         ${this.renderClockStrip()}
@@ -6401,17 +6517,33 @@ class App extends Component {
     const BL = { G: ['GATE', '#8cc47e', mName('gate', st.slots.gate)], E: ['EQ', '#e8b93a', st.eq.bypass ? 'bypassed' : 'on'], D: ['COMP', '#7aa7e0', mName('comp', st.slots.comp)], I: ['INSERT 1', '#c58bff', (mx['preins/ins'] && mx['preins/ins'] !== 'NONE') ? mx['preins/ins'] : 'empty'] };
     const order = isIn ? cur.split('') : ['E', 'D'];
     const dr = st.chainDrag;
+    /* the order if the dragged block were dropped now (the DOM keeps the old order; blocks only slide, so nothing jumps) */
     const shown = dr ? (() => { const o = order.filter(x => x !== dr.k); o.splice(dr.to, 0, dr.k); return o; })() : order;
     const allowed = o => procM.i.includes(o.join(''));
     const pv = dr && allowed(shown);
-    const box = (k, pos) => { const [t, col, sub] = BL[k], dragging = dr && dr.k === k;
-      return html`<div data-blk=${k} onPointerDown=${e => { if (!isIn) return; capture(e); this.cd = { k, x: e.clientX, from: order.indexOf(k), w: e.currentTarget.getBoundingClientRect().width + 14 }; this.setState({ chainDrag: { k, to: order.indexOf(k) } }); }}
-        onPointerMove=${e => { const d = this.cd; if (!d || d.k !== k) return; const to = clamp(d.from + Math.round((e.clientX - d.x) / d.w), 0, 3); if (!this.state.chainDrag || this.state.chainDrag.to !== to) this.setState({ chainDrag: { k, to } }); }}
-        onPointerUp=${() => { const d = this.cd; this.cd = null; const s0 = this.state.chainDrag; if (!s0) return; const o = order.filter(x => x !== s0.k); o.splice(s0.to, 0, s0.k);
-          if (allowed(o)) { this.touch(i); this.setState(z => { const chans = z.chans.slice(); chans[i] = { ...chans[i], proc: o.join('') }; return { chans, chainDrag: null }; }); } else { this.setState({ chainDrag: null }); this.toast('המיקסר לא מאפשר את הסדר הזה'); } }}
-        onPointerCancel=${() => { this.cd = null; this.setState({ chainDrag: null }); }}
-        style=${`width:122px;height:112px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;cursor:${isIn ? 'grab' : 'default'};touch-action:none;user-select:none;
-          background:linear-gradient(180deg,#26221e,#161412);border:2px solid ${col};box-shadow:${dragging ? `0 0 24px ${col},0 14px 26px rgba(0,0,0,.7)` : '0 6px 14px rgba(0,0,0,.5)'};transform:${dragging ? 'translateY(-8px) scale(1.06)' : 'none'};transition:transform .15s,box-shadow .15s`}>
+    /* long press lifts a block off the chain; it follows the finger until the finger lets go, then lands where it is */
+    const lift = (k, d) => { if (this.cd !== d || d.on) return; d.on = true; try { navigator.vibrate && navigator.vibrate(14); } catch (_) {} this.setState({ chainDrag: { k, to: d.from, dx: 0, dy: 0 } }); };
+    const box = (k, pos) => { const [t, col, sub] = BL[k], dragging = dr && dr.k === k, from = order.indexOf(k);
+      let tf = 'none', z = 1, tr = 'transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .15s';
+      if (dr && this.cd && dr.k !== k) { const fd = order.indexOf(dr.k), to = dr.to, w = this.cd.w; if (fd < to && from > fd && from <= to) tf = `translateX(${-w}px)`; else if (fd > to && from < fd && from >= to) tf = `translateX(${w}px)`; }
+      if (dragging) { z = 20; if (dr.land) { tf = `translateX(${dr.land}px)`; } else { tf = `translate(${dr.dx}px,${dr.dy}px) scale(1.1) rotate(-2deg)`; tr = 'box-shadow .15s'; } }
+      return html`<div data-blk=${k} onPointerDown=${e => { if (!isIn || this.state.chainDrag) return; capture(e);
+          const els = [...e.currentTarget.parentElement.querySelectorAll('[data-blk]')], w = els.length > 1 ? Math.abs(els[1].offsetLeft - els[0].offsetLeft) : 146;
+          const d = this.cd = { k, x: e.clientX, y: e.clientY, from, w, sc: this.dims().s || 1, on: false }; clearTimeout(this.cdT); this.cdT = setTimeout(() => lift(k, d), 260); }}
+        onPointerMove=${e => { const d = this.cd; if (!d || d.k !== k) return; const dx = (e.clientX - d.x) / d.sc, dy = (e.clientY - d.y) / d.sc;
+          if (!d.on) { if (Math.hypot(dx, dy) > 12) lift(k, d); else return; }
+          const to = clamp(d.from + Math.round(dx / d.w), 0, order.length - 1);
+          this.setState({ chainDrag: { k, to, dx, dy: clamp(dy, -40, 60) } }); }}
+        onPointerUp=${() => { clearTimeout(this.cdT); const d = this.cd, s0 = this.state.chainDrag; if (!d || !d.on || !s0) { this.cd = null; return; }
+          const o = order.filter(x => x !== s0.k); o.splice(s0.to, 0, s0.k); const ok = allowed(o);
+          const land = ok ? (s0.to - d.from) * d.w || 0.001 : 0.001;   /* glide into the free place (or back home) */
+          this.setState({ chainDrag: { ...s0, to: ok ? s0.to : d.from, land } });
+          setTimeout(() => { this.cd = null;
+            if (ok && o.join('') !== order.join('')) { this.touch(i); this.setState(z => { const chans = z.chans.slice(); chans[i] = { ...chans[i], proc: o.join('') }; return { chans, chainDrag: null }; }); }
+            else { this.setState({ chainDrag: null }); if (!ok) this.toast('המיקסר לא מאפשר את הסדר הזה'); } }, 230); }}
+        onPointerCancel=${() => { clearTimeout(this.cdT); this.cd = null; this.setState({ chainDrag: null }); }}
+        style=${`position:relative;z-index:${z};width:122px;height:112px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;cursor:${isIn ? (dragging ? 'grabbing' : 'grab') : 'default'};touch-action:none;user-select:none;
+          background:linear-gradient(180deg,#26221e,#161412);border:2px solid ${dragging && !pv ? '#d0392b' : col};box-shadow:${dragging && !dr.land ? `0 0 28px ${pv ? col : '#d0392b'},0 22px 34px rgba(0,0,0,.75)` : '0 6px 14px rgba(0,0,0,.5)'};transform:${tf};transition:${tr}`}>
         <span style=${`width:38px;height:38px;color:${col}`}>${BLKICON[k]}</span>
         <span style="font-size:17px;font-weight:900;letter-spacing:.14em;color:#f3e6cc">${t}</span>
         <span style="max-width:112px;font-size:12px;color:#9b927f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></div>`; };
@@ -6431,7 +6563,7 @@ class App extends Component {
           <div style="display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 0">
             ${isIn ? fixed('SOURCE', src ? this.srcLabel(src) : 'none', '#62b85c', BLKICON.src, () => this.goTab('Config')) : fixed('INPUT', 'mix', '#62b85c', BLKICON.src, () => {})}${arrow}
             ${isIn && html`${fixed('FILTER', 'LC · HC', '#9b927f', BLKICON.F, () => this.goTab('EQ'))}${arrow}`}
-            ${shown.map((k, n) => html`${box(k, n)}${arrow}`)}
+            ${order.map((k, n) => html`${box(k, n)}${arrow}`)}
             ${fixed('INSERT 2', mx['postins/ins'] && mx['postins/ins'] !== 'NONE' ? mx['postins/ins'] : 'empty', '#c58bff', BLKICON.I, () => {})}${arrow}
             ${fixed('FADER', dbText(c.v) + ' dB', '#e9dcc2', BLKICON.fdr, () => this.goTab('Home'))}
           </div>
@@ -6560,10 +6692,16 @@ class App extends Component {
                 onPointerUp: () => clearTimeout(this.swT), onPointerCancel: () => clearTimeout(this.swT), onPointerLeave: () => clearTimeout(this.swT) })}
 ` : html`${i < 65 || i >= 73 ? this.homeMtxSends(i, tile) : null}${this.homeOutputs(i, tile, i < 65 || i >= 73 ? 'width:300px;flex:none' : 'flex:1')}`}
             ${tile('INSERTS', '', null, () => this.toast('לשוניות ה-Inserts עוד לא נבנו'), html`
-              <span style="flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center">
-                ${[['INS 1', 'preins', 'Ins 1'], ['INS 2', 'postins', 'Ins 2']].map(([n, k, t]) => { const I = this.insOf(i, k), fx = I.fx ? 'FX ' + I.fx : '', on = I.on; return html`<button onClick=${ev => { ev.stopPropagation(); this.goTab(t); }} style=${`height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:7px;cursor:pointer;color:inherit;border:1px ${fx ? 'solid #5a4630' : 'dashed #3a342c'};background:#141210`}>
-                  <span style="font-weight:700;letter-spacing:.1em;color:#b8a78a">${n}</span><span style=${`font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${fx ? (on ? '#f3c27a' : '#9b927f') : '#6f675a'}`}>${fx ? fx + ' · ' + this.fxLong(this.fxModel(I.fx)) + (on ? '' : ' · off') : 'Empty'}</span></button>`; })}
-              </span>`, 'width:250px;flex:none')}
+              <span style="flex:1;min-height:0;display:flex;gap:8px">
+                ${[['INS 1', 'preins', 'Ins 1'], ['INS 2', 'postins', 'Ins 2']].map(([n, k, t]) => { const I = this.insOf(i, k), on = I.on, m = I.fx ? this.fxModel(I.fx) : null;
+                  return html`<button aria-label=${n + ': ' + (I.fx ? 'FX ' + I.fx + ' ' + this.fxLong(m) + (on ? '' : ', off') : 'empty')} onClick=${ev => { ev.stopPropagation(); this.goTab(t); }}
+                    style=${`flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 5px;border-radius:9px;cursor:pointer;overflow:hidden;
+                      ${I.fx ? `background:#161412;border:1.5px solid ${on ? '#8a6a3a' : '#3a342c'}` : 'background:#100f0d;border:1px dashed #3a342c'}`}>
+                    <span style=${`align-self:stretch;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.12em;color:${on ? '#f3c27a' : '#b8a78a'}`}>${n}${I.fx && html`<i style=${`width:8px;height:8px;border-radius:50%;background:${on ? '#7fe07a' : '#3a342c'};box-shadow:${on ? '0 0 6px #7fe07a' : 'none'}`}></i>`}</span>
+                    ${I.fx && m && m !== 'NONE' ? html`<span style=${`flex:1;min-height:0;align-self:stretch;display:flex;align-items:center;justify-content:center;border-radius:5px;overflow:hidden;opacity:${on ? 1 : 0.5}`}>${this.fxThumb(m, 140, 64, I.fx)}</span>
+                      <span style="max-width:100%;font-size:12px;color:#e9dcc2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">FX ${I.fx} · ${this.fxLong(m)}</span>`
+                    : html`<span style="flex:1;display:flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.22em;color:#6f675a">EMPTY</span>`}</button>`; })}
+              </span>`, 'width:330px;flex:none')}
           </div>
         </div>
         ${this.chanStrip(Hd)}
@@ -7077,6 +7215,58 @@ class App extends Component {
       mg: Array.from({ length: 8 }, (_, k) => i < 6 && k === 0) };
   }
   updCfg(i, patch) { this.setState(st => ({ cfg: { ...st.cfg, [i]: { ...this.cfgOf(i), ...st.cfg[i], ...patch } } })); }
+  /* fine gain: a tall fader and a wheel beside it; how fast each one moves is set in the window itself */
+  gfStep(s, steps) { const sp = gspec(s.grp), g0 = this.srcOf(s).gain, g = clamp(Math.round((g0 + steps * sp.step) * 10) / 10, sp.min, sp.min + sp.step * sp.n);
+    if (g !== g0) { this.updSrc(s, { gain: g }); try { navigator.vibrate && navigator.vibrate(5); } catch (_) {} } }
+  renderGainFine(Hd) {
+    const st = this.state, s = st.gainFine.s, sp = gspec(s.grp), g = this.srcOf(s).gain, n = clamp((g - sp.min) / (sp.step * sp.n), 0, 1);
+    const P = st.prefs, wSp = P.gfWheel ?? 1, fSp = P.gfFader ?? 0.5;   /* wheel: steps per notch; fader: share of the range per fader height */
+    const close = () => this.setState({ gainFine: null, gfSet: false });
+    const FH = Hd - 190, T = FH - 40, W = 560, L = Math.round((DW - W) / 2), wOff = (this.gfRot || 0);
+    const notches = Array.from({ length: 13 }, (_, k) => k);
+    const spd = (lab, key, val, opts, unit) => html`<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.14em;color:#b8a78a">${lab}</span>
+      <div style="display:flex;gap:5px">${opts.map(([v, t]) => html`<button class=${'pill' + (Math.abs(val - v) < 1e-6 ? ' on' : '')} style="flex:1;height:42px;font-size:14px" onClick=${() => this.setPref({ [key]: v })}>${t}</button>`)}</div>
+      <span dir="rtl" style="font-family:'Heebo',sans-serif;font-size:13px;color:#9b927f">${unit}</span></div>`;
+    return html`
+      <button class="scrim" style="z-index:30" aria-label="Close fine gain" onClick=${close}></button>
+      <div class="pop" role="dialog" aria-label="Fine gain" style=${`z-index:31;left:${L}px;top:40px;width:${W}px;height:${Hd - 80}px;padding:14px 18px;gap:12px;border-color:#6fb8ff`}>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:15px;font-weight:800;letter-spacing:.14em;color:#b8a78a">FINE GAIN</span>
+          <span style="font-family:var(--mono);font-size:13px;color:#cbbd9f">${this.srcLabel(s)}</span><span style="flex:1"></span>
+          <span style="font-family:var(--mono);font-size:30px;color:#6fb8ff;text-shadow:0 0 12px rgba(95,168,255,.35)">${(g > 0 ? '+' : '') + g.toFixed(1)} dB</span>
+          <button aria-label="Speed settings" aria-pressed=${String(!!st.gfSet)} onClick=${() => this.setState({ gfSet: !st.gfSet })} class="small" style=${`width:46px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;${st.gfSet ? 'border-color:#f3c27a;color:#f3c27a' : ''}`}>${IC.gear}</button>
+          <button class="small" style="height:42px;padding:0 14px" onClick=${close}>DONE</button>
+        </div>
+        ${st.gfSet ? html`<div style="flex:1;display:flex;flex-direction:column;gap:18px;padding:8px 4px">
+            ${spd('WHEEL SPEED', 'gfWheel', wSp, [[0.5, 'Slow'], [1, 'Normal'], [2, 'Fast'], [4, 'Very fast']], 'כמה צעדי גיין זז כל חריץ של הגלגלת.')}
+            ${spd('FADER SPEED', 'gfFader', fSp, [[0.15, 'Fine'], [0.3, 'Slow'], [0.5, 'Normal'], [1, 'Full']], 'כמה מהטווח עובר כשגוררים את הפיידר לכל גובהו. איטי יותר = מדויק יותר.')}
+            <span dir="rtl" style="font-family:'Heebo',sans-serif;font-size:14px;color:#cbbd9f">${sp.step >= 2 ? 'בכניסות המקומיות המיקסר זז בצעדים של 2.5 דציבל.' : 'הגיין זז בצעדים של חצי דציבל.'}</span></div>` : html`
+        <div style="flex:1;min-height:0;display:flex;gap:28px;align-items:center;justify-content:center">
+          <button class="fader" aria-label=${'Gain ' + g.toFixed(1) + ' dB, drag'} style=${`width:120px;height:${FH}px;border-radius:12px;background:#151311;box-shadow:inset 0 0 0 1px #2c2721;cursor:ns-resize`}
+            onPointerDown=${e => { capture(e); if (this.dbl('gfz')) { this.updSrc(s, { gain: 0 }); this.gfd = null; return; } this.gfd = { y: e.clientY, n0: n, h: e.currentTarget.getBoundingClientRect().height * T / FH }; }}
+            onPointerMove=${e => { const d = this.gfd; if (!d) return; const nn = clamp(d.n0 - (e.clientY - d.y) / d.h * fSp, 0, 1), gg = Math.round((sp.min + Math.round(nn * sp.n) * sp.step) * 10) / 10; if (gg !== this.srcOf(s).gain) this.updSrc(s, { gain: gg }); }}
+            onPointerUp=${() => { this.gfd = null; }} onPointerCancel=${() => { this.gfd = null; }}>
+            <span class="slot" style="left:57px;top:22px;bottom:22px"></span>
+            <span style=${`position:absolute;left:57px;width:6px;bottom:22px;height:${Math.round(n * T)}px;border-radius:3px;background:#6fb8ff;opacity:.55`}></span>
+            <span class="cap" style=${`left:22px;width:76px;height:42px;top:${Math.round((1 - n) * T + 1)}px`}></span>
+          </button>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+            <button aria-label="Gain up one step" class="pill" style="width:120px;height:46px;font-size:20px" onClick=${() => this.gfStep(s, 1)}>▲</button>
+            <div role="slider" aria-label="Gain wheel, drag up or down" aria-valuenow=${g} style=${`position:relative;width:120px;height:${Math.max(160, FH - 120)}px;border-radius:16px;overflow:hidden;cursor:ns-resize;touch-action:none;
+                background:linear-gradient(180deg,#050505 0%,#2a2622 22%,#4a443c 50%,#2a2622 78%,#050505 100%);box-shadow:inset 0 0 0 1px #3a342c,inset 0 0 18px rgba(0,0,0,.8)`}
+              onPointerDown=${e => { capture(e); this.gw = { y: e.clientY, acc: 0, sc: this.dims().s || 1 }; }}
+              onPointerMove=${e => { const d = this.gw; if (!d) return; const dy = (e.clientY - d.y) / d.sc; d.y = e.clientY; d.acc += dy; this.gfRot = ((this.gfRot || 0) + dy) % 24;
+                const notch = 18 / wSp; let k = 0; while (d.acc <= -notch) { d.acc += notch; k++; } while (d.acc >= notch) { d.acc -= notch; k--; }
+                if (k) this.gfStep(s, k); else this.forceUpdate(); }}
+              onPointerUp=${() => { this.gw = null; }} onPointerCancel=${() => { this.gw = null; }}>
+              ${notches.map(k => html`<span style=${`position:absolute;left:10px;right:10px;height:3px;border-radius:2px;top:${k * 24 + wOff - 12}px;background:#8a7d66;opacity:.75;box-shadow:0 1px 0 #000`}></span>`)}
+              <span style="position:absolute;left:0;right:0;top:50%;height:2px;background:#6fb8ff;opacity:.6"></span>
+            </div>
+            <button aria-label="Gain down one step" class="pill" style="width:120px;height:46px;font-size:20px" onClick=${() => this.gfStep(s, -1)}>▼</button>
+          </div>
+        </div>`}
+      </div>`;
+  }
   srcOf(s) { const k = srcKey(s); return this.state.srcs[k] || { gain: s.grp === 'A' ? 30 : 15, ph: s.grp === 'A' && s.n <= 6, link: null }; }
   updSrc(s, patch) { const k = srcKey(s); this.setState(st => ({ srcs: { ...st.srcs, [k]: { ...this.srcOf(s), ...patch } } })); }
   srcName(s) {
@@ -7093,10 +7283,13 @@ class App extends Component {
     capture(e);
     if (this.dbl('g' + srcKey(s))) { this.updSrc(s, { gain: 0 }); this.gd = null; return; }
     const r = e.currentTarget.getBoundingClientRect();
-    this.gd = { s, y: e.clientY, start: this.srcOf(s).gain, px: r.height * T / (T + 36), sp: gspec(s.grp) };
+    const d = this.gd = { s, y: e.clientY, start: this.srcOf(s).gain, px: r.height * T / (T + 36), sp: gspec(s.grp), hold: true };
+    /* a long press without moving opens the fine gain window (big fader + wheel) */
+    clearTimeout(this.gdT); this.gdT = setTimeout(() => { if (this.gd !== d || !d.hold) return; this.gd = null; this.setState({ gainFine: { s }, gfSet: false }); try { navigator.vibrate && navigator.vibrate(14); } catch (_) {} }, 480);
   }
   gainMove(e) {
     const d = this.gd; if (!d) return;
+    if (d.hold) { if (Math.abs(e.clientY - d.y) < 7) return; d.hold = false; clearTimeout(this.gdT); }
     const sp = d.sp, n0 = (d.start - sp.min) / (sp.step * sp.n);
     const n = clamp(n0 - (e.clientY - d.y) / d.px, 0, 1);
     const g = Math.round((sp.min + Math.round(n * sp.n) * sp.step) * 10) / 10;
@@ -7443,6 +7636,7 @@ class App extends Component {
         <div class="console" style=${`left:${offX}px;height:${Hd}px;transform:scale(${s})`}>
           ${st.dragPop && this.dragInfo && this.renderDragPop()}
           ${st.finePop && this.renderFine(Hd)}
+          ${st.gainFine && this.renderGainFine(Hd)}
           <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fxkg" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#5a5248"/><stop offset=".55" stop-color="#2a2520"/><stop offset="1" stop-color="#14110e"/></radialGradient></defs></svg>
           ${st.infoPop && st.screen === 'dyn' && this.renderInfo(Hd)}
           ${st.screen === 'main' ? this.renderMain(Hd) : st.screen === 'config' ? this.renderConfig(Hd) : st.screen === 'home' ? this.renderHome(Hd) : st.screen === 'dyn' ? this.withStrip(Hd, H => this.renderDyn(H)) : st.screen === 'chain' ? this.withStrip(Hd, H => this.renderChain(H)) : st.screen === 'rec' ? this.renderRec(Hd) : st.screen === 'settings' ? this.renderSettings(Hd) : st.screen === 'sends' ? this.withStrip(Hd, H => this.renderSendsTab(H)) : st.screen === 'routing' ? this.renderRouting(Hd) : st.screen === 'mon' ? this.renderMon(Hd) : st.screen === 'fx' ? this.renderFx(Hd) : st.screen === 'fxed' && st.fxEd ? this.renderFxEd(Hd) : st.screen === 'ins' ? this.withStrip(Hd, H => this.renderIns(H)) : st.screen === 'osc' ? this.renderOsc(Hd) : st.screen === 'lib' ? this.renderLib(Hd) : st.screen === 'bus' ? this.renderBus(Hd) : (this.ek = 'eq', this.withStrip(Hd, H => this.renderEQ(H)))}
