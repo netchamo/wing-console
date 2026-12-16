@@ -36,6 +36,8 @@ button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
 .knob{position:absolute;top:50%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6e3b4,#c9a25a 55%,#7a5a26);box-shadow:0 2px 3px rgba(0,0,0,.6)}
 .ms{display:flex;gap:4px;height:32px;flex:none}
 .ms button{flex:1;min-width:0;padding:0;border-radius:4px;font-weight:700;font-size:13px;letter-spacing:.08em;cursor:pointer}
+@keyframes mgblink{0%,100%{background:#d0392b;color:#fff6ee;box-shadow:0 0 12px rgba(208,57,43,.6)}50%{background:#2a1513;color:#d48a80;box-shadow:none}}
+.mgblink{animation:mgblink 1s steps(1) infinite}
 .dbr{height:14px;flex:none;text-align:center;font-family:var(--mono);font-size:11px;line-height:14px;color:#d9cdb3}
 .fader{position:relative;width:100%;flex:none;padding:0;border:none;background:transparent;cursor:ns-resize;touch-action:none}
 .mk{position:absolute;left:0;width:22px;text-align:right;font-family:var(--mono);font-size:9px;line-height:14px;color:#9b927f}
@@ -758,7 +760,7 @@ class App extends Component {
       lastTab: 'home', cfg: {}, srcs: {}, srcPop: null, balPop: null, cfgLv: [0, 0, 0],
       otherModel: { gate: 'E88', comp: 'B160' }, dragPop: false, connPop: false,
       conn: { ip: (() => { try { return localStorage.getItem('wing.ip') || ''; } catch (e) { return ''; } })(), status: 'demo', name: '', model: '', fw: '', found: [], searching: false, wifi: null, lastRx: 0, update: false, live: false, apk: null, dl: -1 }, logV: 0, liveAsk: false,
-      prefs: (() => { const D = { back: 'home', showIcons: true, msStack: true }; try { return { ...D, ...JSON.parse(localStorage.getItem('wing.prefs') || '{}') }; } catch (e) { return D; } })(),
+      prefs: (() => { const D = { back: 'home', showIcons: true, msStack: true, routeGrid: true }; try { return { ...D, ...JSON.parse(localStorage.getItem('wing.prefs') || '{}') }; } catch (e) { return D; } })(),
       recMain: 1, recPrev: null, recMainPop: false, outs: {}, routeGrp: 'LCL', routeFlt: 'all', pick: null, busCh: 48, outDest: null,
       deq: makeDeq(), cdeq: makeDeq(), fdeq: makeDeq3(), slots: { gate: 'GATE', comp: 'COMP' }, mdlv: { gate: {}, comp: {} }, srcNm: {}, eqMdl: 'STD', busNm: {},
       comp: { on: true, thr: -20, ratio: 3, knee: 2, det: 'PEAK', att: 10, hld: 20, rel: 150, env: 'LOG', auto: false, mix: 100, gain: 0, fs: false, sc: { on: false, type: 'HP12', f: 120, q: 1, src: 'SELF', tap: 'IN' } },
@@ -1748,7 +1750,11 @@ class App extends Component {
     const SO = st.sofOn, SK = st.sof, TI = sofIdx(SK), tcol = SK < 16 ? '#c9a25a' : '#4fc9b7', MS = st.prefs.mainStrip ?? 48, SI = !!st.prefs.showIcons;
     const lpDown = fn => { this.lpDone = false; clearTimeout(this.lpT); this.lpT = setTimeout(() => { this.lpDone = true; fn(); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }, 480); };
     const lpEnd = () => clearTimeout(this.lpT);
-    const strip = (i, c0, j, isMain, tgt) => { const snd = SO && !tgt && i >= 0, c = snd ? { ...c0, v: c0.sends[SK] || 0, mute: (c0.sendOn || [])[SK] === false, pan: SK < 16 ? ((c0.sendPan || [])[SK] || 0) : 0 } : c0; return html`
+    const strip = (i, c0, j, isMain, tgt) => { const snd = SO && !tgt && i >= 0, c = snd ? { ...c0, v: c0.sends[SK] || 0, mute: (c0.sendOn || [])[SK] === false, pan: SK < 16 ? ((c0.sendPan || [])[SK] || 0) : 0 } : c0;
+      /* muted by a mute group this strip belongs to (the desk mutes it; the strip's own MUTE stays off) */
+      let mgHit = false; if (i >= 0 && i < 48) { try { const cf0 = this.cfgOf(i), mv = st.monv || {}; mgHit = !!(cf0 && cf0.mg && cf0.mg.some((on, k) => on && +mv[`/mgrp/${k + 1}/mute`] === 1)); } catch (_) {} }
+      const mgSt = st.prefs.mgShow || 'orange';
+      return html`
       <div class="strip" style=${tgt ? `margin-left:8px;border-color:${tcol};box-shadow:0 0 14px ${tcol}55` : isMain ? 'margin-left:8px;border-color:#6a5232' : ''}>
         <button class="cname" style=${'background:' + (tgt ? tcol + ';font-size:15px;letter-spacing:.02em;color:#121110' : isMain ? (i >= 65 && i < 73 ? '#4fc9b7' : '#d9b56a') + ';font-size:15px;letter-spacing:.02em' : c.color) + (SI ? ';height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 4px 3px' : '')} aria-label=${'Open ' + (i === -1 ? st.chans[48].name : c.name) + '. Hold to ' + (isMain ? 'choose this fader' : 'edit name')}
           onPointerDown=${e => { if (SI && !isMain && !tgt) this.swDown(e); if (tgt) return; if (isMain) lpDown(() => this.setState({ mainPick: true })); else if (i >= 0 && i < 48) lpDown(() => this.setState({ nameEdit: { i } })); }} onPointerMove=${e => { if (this.swMove(e)) lpEnd(); }} onPointerUp=${e => { lpEnd(); this.swUp(e); }} onPointerCancel=${e => { lpEnd(); this.swUp(e, true); }} onPointerLeave=${lpEnd}
@@ -1764,7 +1770,11 @@ class App extends Component {
         <div class="ms" style=${MSS ? (isMain ? 'height:64px' : 'flex-direction:column;height:64px') : ''}>
           ${snd ? html`<button onClick=${() => this.setSendArr(i, 'sendOn', SK, c.mute)} aria-pressed=${String(!c.mute)} aria-label=${'Send to ' + this.busLabel(SK) + (c.mute ? ' off' : ' on')}
             style=${!c.mute ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>${c.mute ? 'OFF' : 'ON'}</button>` : html`<button onClick=${() => this.upd(i, { mute: !c.mute })} aria-pressed=${String(c.mute)}
-            style=${c.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>MUTE</button>`}
+            class=${!c.mute && mgHit && mgSt === 'blink' ? 'mgblink' : ''}
+            style=${c.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)'
+              : mgHit && mgSt === 'red' ? 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a;box-shadow:0 0 12px rgba(208,57,43,.55)'
+              : mgHit && mgSt === 'blink' ? 'border:1px solid #ff6b5a'
+              : mgHit ? 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e;box-shadow:0 0 9px rgba(233,140,40,.45)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>MUTE</button>`}
           ${!isMain && html`<button onClick=${() => this.upd(i, { solo: !c.solo })} aria-pressed=${String(c.solo)}
             style=${c.solo ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : 'background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a'}>SOLO</button>`}
         </div>
@@ -1790,7 +1800,7 @@ class App extends Component {
     return html`
       <header class="topbar" style="height:56px;position:relative;overflow:hidden;isolation:isolate;z-index:0">
         <div class="wood" style="width:18px;align-self:stretch"></div>
-        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 26 + 6 + 46 + 10}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
+        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 26 + 6 + 60 + 6 + 60 + 10}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
           <div style="display:flex;flex-direction:column;line-height:1;gap:2px">
             <span style="font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase;white-space:nowrap">Mixer · Main</span>
             <span style="font-size:25px;font-weight:700;letter-spacing:.05em;white-space:nowrap">LR MIX</span>
@@ -1808,14 +1818,14 @@ class App extends Component {
             <button class="navbtn" onClick=${() => this.setState({ screen: 'lib' })}>${IC.scenes}<span>Library</span></button>
             <button class="navbtn" onClick=${() => this.setState({ screen: 'osc' })}>${IC.osc}<span>Osc</span></button>
           <button class="navbtn" onClick=${() => this.setState({ screen: 'mon' })}>${IC.phones}<span>Phones</span></button>
-            <button class="navbtn" aria-label="FX rack" onClick=${() => this.setState({ screen: 'fx' })}><span style="font:italic 900 27px/1 'Futura','Avenir Next','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
-          <button class="navbtn" onClick=${() => this.setState({ screen: 'routing' })}>${IC.route}<span>Routing</span></button>
             <button class="navbtn" onClick=${() => this.setState({ screen: 'settings' })}>${IC.gear}<span>הגדרות</span></button>
+            <button class="navbtn" aria-label="FX rack" onClick=${() => this.setState({ screen: 'fx' })}><span style="font:italic 900 27px/1 'Futura','Avenir Next','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
           </nav>
         </div>
         ${this.sofRow()}
         ${this.mgRow()}
         ${this.mgBtn()}
+        ${this.rtBtn()}
         ${this.sofBtn()}
       </header>
       <div style="flex:1;min-height:0;display:flex;gap:8px;padding:16px 0 14px">
@@ -1905,15 +1915,22 @@ class App extends Component {
   mgBtn() {
     const on = !!this.state.mgOn, mv = this.state.monv || {}, any = [1, 2, 3, 4, 5, 6, 7, 8].some(k => +mv[`/mgrp/${k}/mute`] === 1);
     return html`<button onClick=${() => { const o = !this.state.mgOn; this.setState({ mgOn: o }); if (o && this.isLinked()) this.reqG(['/mgrp/']); }} aria-pressed=${String(on)} aria-label=${on ? 'Close mute groups' : 'Mute groups'}
-      style=${`position:absolute;top:5px;left:${DW - 26 - 140 - 6 - 46}px;width:46px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+      style=${`position:absolute;top:5px;left:${DW - 26 - 140 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
         font-weight:800;font-size:9px;letter-spacing:.08em;transition:box-shadow .3s,background .3s;
         ${on ? 'background:radial-gradient(ellipse at 50% 40%,#5a2018,#2a110d 75%);color:#ffd0c8;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(255,107,90,.55)'
              : any ? 'background:#2a1513;color:#ffb0a8;border:1.5px solid #d0392b;box-shadow:0 0 10px rgba(208,57,43,.5)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a'}`}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>MUTE</button>`;
   }
+  /* routing: a framed button next to MUTE */
+  rtBtn() {
+    return html`<button onClick=${() => this.setState({ screen: 'routing' })} aria-label="Routing"
+      style=${`position:absolute;top:5px;left:${DW - 26 - 140 - 6 - 60 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+        font-weight:800;font-size:9px;letter-spacing:.06em;background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a`}>
+      <span style="width:20px;height:20px;display:flex">${IC.route}</span>ROUTING</button>`;
+  }
   mgRow() {
     const st = this.state, on = !!st.mgOn, mv = st.monv || {};
-    return html`<div style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 46 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:1;
+    return html`<div style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 60 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:1;
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .45s cubic-bezier(.2,.8,.2,1),opacity .3s;${on ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       ${[1, 2, 3, 4, 5, 6, 7, 8].map(k => { const P = `/mgrp/${k}/mute`, m = +mv[P] === 1, nm = String(mv[`/mgrp/${k}/name`] || '').trim();
         return html`<button aria-pressed=${String(m)} aria-label=${'Mute group ' + k + (nm ? ' ' + nm : '') + (m ? ' muted' : '')} onClick=${() => this.monSet(P, m ? 0 : 1)}
@@ -1930,7 +1947,7 @@ class App extends Component {
       onPointerMove: e => { const d = this.rowDr; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 5) d.moved = true; if (d.moved) e.currentTarget.scrollLeft = d.sl - dx / (this.dims().s || 1); },
       onPointerUp: () => { setTimeout(() => { this.rowDr = null; }, 0); }, onPointerLeave: () => { this.rowDr = null; }
     };
-    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 46 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
+    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 60 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${on && !st.mgOn ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       ${ks.map(k => { const sel = k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
         return html`<button onClick=${() => { if (this.rowDr && this.rowDr.moved) return; if (sel) this.sofToggle(); else this.sofPick(k); }} aria-pressed=${String(sel)}
@@ -6155,6 +6172,16 @@ class App extends Component {
                 ${stack && html`<span style="font:700 7px/1 monospace;color:#cbbd9f;text-align:center">-2.0</span>`}</span>`;
               return html`${opt(!P.msStack, 'זה לצד זה', 'שני ריבועים קטנים, המספר מעל הפיידר.', () => this.setPref({ msStack: false }), ms(false))}
                 ${opt(!!P.msStack, 'אחד מתחת לשני', 'שני מלבנים גדולים, המספר מתחת לפיידר.', () => this.setPref({ msStack: true }), ms(true))}`; })()}
+          </div>
+        </section>
+        <section class="sec" style="gap:12px;padding:16px">
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">ערוצים בקבוצת מיוט מושתקת</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center">איך נראה כפתור ה-MUTE של ערוץ כשקבוצת מיוט שהוא שייך אליה מושתקת.</span>
+          <div style="display:flex;gap:12px">
+            ${[['orange', 'אור כתום עדין', 'ברירת המחדל: ברור אבל לא צועק.', 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e;box-shadow:0 0 6px rgba(233,140,40,.45)', ''],
+               ['red', 'אדום מלא', 'נראה בדיוק כמו ערוץ מושתק.', 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a', ''],
+               ['blink', 'מהבהב באדום', 'בולט במיוחד, קשה לפספס.', 'border:1px solid #ff6b5a', 'mgblink']].map(([v, t, d, cs, cl]) =>
+              opt((P.mgShow || 'orange') === v, t, d, () => this.setPref({ mgShow: v }), html`<span class=${cl} style=${`width:52px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;font:800 9px/1 sans-serif;letter-spacing:.08em;${cs}`}>MUTE</span>`))}
           </div>
         </section>
         <section class="sec" style="gap:12px;padding:16px">
