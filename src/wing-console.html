@@ -1688,14 +1688,23 @@ class App extends Component {
   faderUp() { clearTimeout(this.ft); const f = this.fd; this.fd = null; if (this.state.fw) { this.setState({ fw: null }); document.querySelectorAll('.fwon').forEach(e => e.classList.remove('fwon')); } if (f && f.tapOpen && !f.moved) { this.eatClicks(); this.openStrip(f.i); } }
   /* fine drag: a finger that starts beside the knob (where a still long press opens the sends) and moves drags slowly, with a wheel drawn over the fader */
   fineSpd() { const v = this.state.prefs.fdrFine; return v === undefined ? 0.25 : v; }
+  /* did the finger land off the fader's knob (the drawn .cap / [data-knob], with a generous margin)? */
+  capOff(e, axis = 'y', m = 30) {
+    if (!(this.fineSpd() > 0)) return false;
+    const c = e.currentTarget && e.currentTarget.querySelector('.cap,[data-knob]'); if (!c) return false;
+    const r = c.getBoundingClientRect();
+    return axis === 'x' ? (e.clientX < r.left - m || e.clientX > r.right + m) : (e.clientY < r.top - m || e.clientY > r.bottom + m);
+  }
+  fwEnd() { if (this.state.fw) this.setState({ fw: null }); document.querySelectorAll('.fwon').forEach(el => el.classList.remove('fwon')); }
   fwOv(k) {
     const w = this.state.fw; if (!w || w.k !== k) return null;
     requestAnimationFrame(() => { document.querySelectorAll('.fwon').forEach(e => e.classList.remove('fwon')); const o = document.querySelector('[data-fw]'); o && o.parentElement.classList.add('fwon'); });
-    const off = ((w.rot % 22) + 22) % 22;
+    const off = ((w.rot % 22) + 22) % 22, X = w.ax === 'x';
     return html`<span aria-hidden="true" data-fw="1" style="position:absolute;left:3px;right:3px;top:6px;bottom:6px;z-index:6;pointer-events:none;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,rgba(5,5,5,.8) 0%,rgba(42,38,34,.62) 22%,rgba(74,68,60,.55) 50%,rgba(42,38,34,.62) 78%,rgba(5,5,5,.8) 100%);box-shadow:inset 0 0 0 1.5px #6fb8ff,inset 0 0 18px rgba(0,0,0,.8),0 0 14px rgba(95,168,255,.35)">
-      ${Array.from({ length: 40 }, (_, n) => html`<span style=${`position:absolute;left:18%;right:18%;height:3px;border-radius:2px;top:${n * 22 + off - 22}px;background:#8a7d66;opacity:.75;box-shadow:0 1px 0 #000`}></span>`)}
-      <span style="position:absolute;left:0;right:0;top:50%;height:2px;background:#6fb8ff;opacity:.7"></span>
-      <span style="position:absolute;left:0;right:0;top:8px;text-align:center;font:800 10px/1 sans-serif;letter-spacing:.14em;color:#9fd0ff">FINE</span></span>`;
+      ${Array.from({ length: 40 }, (_, n) => X ? html`<span style=${`position:absolute;top:18%;bottom:18%;width:3px;border-radius:2px;left:${n * 22 + off - 22}px;background:#8a7d66;opacity:.75;box-shadow:1px 0 0 #000`}></span>`
+        : html`<span style=${`position:absolute;left:18%;right:18%;height:3px;border-radius:2px;top:${n * 22 + off - 22}px;background:#8a7d66;opacity:.75;box-shadow:0 1px 0 #000`}></span>`)}
+      <span style=${X ? 'position:absolute;top:0;bottom:0;left:50%;width:2px;background:#6fb8ff;opacity:.7' : 'position:absolute;left:0;right:0;top:50%;height:2px;background:#6fb8ff;opacity:.7'}></span>
+      <span style="position:absolute;left:0;right:0;top:8px;text-align:center;font:800 10px/1 sans-serif;letter-spacing:.14em;color:#9fd0ff;${X ? 'top:3px' : ''}">FINE</span></span>`;
   }
   /* a tap that changes the screen on pointer-up: the browser's click for the same tap would land on the new screen (EQ, sends...) – swallow it */
   eatClicks(ms = 450) {
@@ -5262,9 +5271,11 @@ class App extends Component {
   vfader(id, v, set, H, col, label, dblTo = 0.75) {
     const T = H - 44;
     return html`<button class="fader" style=${`height:${H}px;width:80px`} aria-label=${label + ' ' + dbText(v) + ' dB'}
-      onPointerDown=${e => { capture(e); if (this.dbl('vf' + id)) { set(dblTo); this.vf = null; return; } this.vf = { id, y: e.clientY, v0: v, px: e.currentTarget.getBoundingClientRect().height * T / H }; }}
-      onPointerMove=${e => { const d = this.vf; if (!d || d.id !== id) return; set(clamp(d.v0 - (e.clientY - d.y) / d.px, 0, 1)); }}
-      onPointerUp=${() => { this.vf = null; }} onPointerCancel=${() => { this.vf = null; }}>
+      onPointerDown=${e => { capture(e); if (this.dbl('vf' + id)) { set(dblTo); this.vf = null; return; } this.vf = { id, y: e.clientY, v0: v, px: e.currentTarget.getBoundingClientRect().height * T / H, fine: this.capOff(e) }; }}
+      onPointerMove=${e => { const d = this.vf; if (!d || d.id !== id) return; const dy = e.clientY - d.y;
+        if (d.fine) { if (!d.moved) { if (Math.abs(dy) < 5) return; d.moved = true; d.y = e.clientY; this.setState({ fw: { k: 'vf' + id, rot: 0 } }); return; } this.setState({ fw: { k: 'vf' + id, rot: dy } }); }
+        set(clamp(d.v0 - dy / d.px * (d.fine ? this.fineSpd() : 1), 0, 1)); }}
+      onPointerUp=${() => { this.vf = null; this.fwEnd(); }} onPointerCancel=${() => { this.vf = null; this.fwEnd(); }}>${this.fwOv('vf' + id)}
       ${[[1, '+10'], [0.75, '0'], [0.5, '-10'], [0.25, '-30'], [0, '-∞']].map(([q, l]) => { const c = Math.round((1 - q) * T + 22); return html`<span class="mk" style=${'top:' + (c - 7) + 'px'}>${l}</span><span class="tk" style=${'top:' + c + 'px'}></span>`; })}
       <span class="slot"></span>
       <span style=${`position:absolute;left:50%;width:4px;margin-left:-2px;bottom:22px;height:${Math.round(v * T)}px;border-radius:2px;background:${col};opacity:.5`}></span>
@@ -5633,10 +5644,13 @@ class App extends Component {
   sdDown(e, i, k, axis, len) {
     capture(e);
     if (this.dbl('sd' + i + '-' + k)) { this.setSend(i, k, 0.75); this.sdd = null; return; }
-    this.sdd = { i, k, axis, len, x: e.clientX, y: e.clientY, v0: this.state.chans[i].sends[k] };
+    this.sdd = { i, k, axis, len, x: e.clientX, y: e.clientY, v0: this.state.chans[i].sends[k], fine: this.capOff(e, axis) };
   }
-  sdMove(e) { const d = this.sdd; if (!d) return; const delta = d.axis === 'x' ? e.clientX - d.x : d.y - e.clientY; this.setSend(d.i, d.k, d.v0 + delta / d.len); }
-  sdUp() { this.sdd = null; }
+  sdMove(e) { const d = this.sdd; if (!d) return; let delta = d.axis === 'x' ? e.clientX - d.x : d.y - e.clientY;
+    if (d.fine) { if (!d.moved) { if (Math.abs(delta) < 5) return; d.moved = true; d.x = e.clientX; d.y = e.clientY; this.setState({ fw: { k: 'sd' + d.k, rot: 0, ax: d.axis } }); return; }
+      this.setState({ fw: { k: 'sd' + d.k, rot: d.axis === 'x' ? delta : -delta, ax: d.axis } }); delta *= this.fineSpd(); }
+    this.setSend(d.i, d.k, clamp(d.v0 + delta / d.len, 0, 1)); }
+  sdUp() { this.sdd = null; this.fwEnd(); }
   sendName(k) { return k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15); }
 
   renderSendsTab(Hd) {
@@ -5659,7 +5673,7 @@ class App extends Component {
                 style=${`width:100%;height:34px;border-radius:6px;font-weight:700;font-size:14px;cursor:pointer;${isOn ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>${isOn ? 'ON' : 'OFF'}</button>
               <span style="font-family:var(--mono);font-size:14px;color:var(--brass-hi)">${dbText(v)}</span>
               <button class="fader" style=${`width:64px;height:${FH}px`} aria-label=${this.busLabel(k) + ' send ' + dbText(v) + ' dB'}
-                onPointerDown=${e => this.sdDown(e, i, k, 'y', FH - 40)} onPointerMove=${e => this.sdMove(e)} onPointerUp=${() => this.sdUp()} onPointerCancel=${() => this.sdUp()}>
+                onPointerDown=${e => this.sdDown(e, i, k, 'y', FH - 40)} onPointerMove=${e => this.sdMove(e)} onPointerUp=${() => this.sdUp()} onPointerCancel=${() => this.sdUp()}>${this.fwOv('sd' + k)}
                 <span style="position:absolute;left:29px;width:6px;top:18px;bottom:18px;border-radius:3px;background:#070606;box-shadow:0 0 0 1px #2c2721"></span>
                 <span style=${`position:absolute;left:29px;width:6px;bottom:18px;height:${Math.round(v * (FH - 36))}px;border-radius:3px;background:${bus ? '#c9a25a' : '#7aa7e0'};opacity:.55`}></span>
                 <span class="cap" style=${`left:12px;width:40px;height:30px;top:${Math.round((1 - v) * (FH - 36) + 3)}px`}></span>
@@ -5709,11 +5723,11 @@ class App extends Component {
                 <button aria-pressed=${String(isOn)} aria-label=${this.busLabel(k) + ' send ' + (isOn ? 'on' : 'off')} onClick=${() => this.setSendArr(i, 'sendOn', k, !isOn)}
                   style=${`width:64px;height:${Math.min(48, rowH - 22)}px;flex:none;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;opacity:1;${isOn ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>${isOn ? 'ON' : 'OFF'}</button>
                 <button class="panmini" style=${`flex:1;min-width:0;height:${Math.min(56, rowH - 18)}px;border-radius:10px;cursor:ew-resize`} aria-label=${this.busLabel(k) + ' send ' + dbText(v) + ' dB, drag sideways'}
-                  onPointerDown=${e => this.sdDown(e, i, k, 'x', FW - 40)} onPointerMove=${e => this.sdMove(e)} onPointerUp=${() => this.sdUp()} onPointerCancel=${() => this.sdUp()}>
+                  onPointerDown=${e => this.sdDown(e, i, k, 'x', FW - 40)} onPointerMove=${e => this.sdMove(e)} onPointerUp=${() => this.sdUp()} onPointerCancel=${() => this.sdUp()}>${this.fwOv('sd' + k)}
                   <span style="position:absolute;left:20px;right:20px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#070606"></span>
                   <span style=${`position:absolute;left:20px;top:50%;height:6px;margin-top:-3px;width:calc(${(v * 100).toFixed(1)}% - ${(v * 40).toFixed(1)}px);border-radius:3px;background:${bus ? '#c9a25a' : '#7aa7e0'};opacity:.6`}></span>
                   <span style="position:absolute;left:calc(20px + 75% - 30px);top:22%;bottom:22%;width:1px;background:#5a5144"></span>
-                  <span style=${`position:absolute;top:50%;left:calc(20px + ${(v * 100).toFixed(1)}% - ${(v * 40).toFixed(1)}px);width:30px;height:${Math.min(44, rowH - 26)}px;margin:${-Math.min(22, (rowH - 26) / 2)}px 0 0 -15px;border-radius:5px;background:linear-gradient(90deg,#f4ecda,#ddd3bc 40%,#b9ad93 50%,#d6ccb4 60%,#ece4d0);border:1px solid #6f6656;box-shadow:0 4px 8px rgba(0,0,0,.6)`}></span>
+                  <span data-knob="1" style=${`position:absolute;top:50%;left:calc(20px + ${(v * 100).toFixed(1)}% - ${(v * 40).toFixed(1)}px);width:30px;height:${Math.min(44, rowH - 26)}px;margin:${-Math.min(22, (rowH - 26) / 2)}px 0 0 -15px;border-radius:5px;background:linear-gradient(90deg,#f4ecda,#ddd3bc 40%,#b9ad93 50%,#d6ccb4 60%,#ece4d0);border:1px solid #6f6656;box-shadow:0 4px 8px rgba(0,0,0,.6)`}></span>
                 </button>
                 <span style="width:58px;flex:none;text-align:right;font-family:var(--mono);font-size:16px;color:var(--brass-hi)">${dbText(v)}</span>
               </div>`; })}
@@ -6158,7 +6172,7 @@ class App extends Component {
             <span style="flex:1;font-size:18px;font-weight:700;color:#f3e6cc">גרירה עדינה של פיידר מחוץ לכפתור</span>
             ${[[0, 'כבוי'], [0.12, 'עדין מאוד'], [0.25, 'עדין'], [0.45, 'בינוני']].map(([v, t]) => html`<button class=${'pill' + (this.fineSpd() === v ? ' on' : '')} style="min-width:92px;height:42px;font-family:'Heebo',sans-serif;font-size:15px" onClick=${() => this.setPref({ fdrFine: v })}>${t}</button>`)}
           </div>
-          <span style="font-size:14px;color:#9b927f">גוררים על הכפתור של הפיידר: תנועה רגילה. גוררים מעל או מתחת לכפתור: תנועה איטית עם גלגלת. לחיצה ארוכה בלי תנועה עדיין פותחת את חלון השליחות. בכל הפיידרים: המסך הראשי, HOME, CONFIG וחלון השליחות.</span>
+          <span style="font-size:14px;color:#9b927f">גוררים על הכפתור של הפיידר: תנועה רגילה. גוררים מעל או מתחת לכפתור: תנועה איטית עם גלגלת. לחיצה ארוכה בלי תנועה עדיין פותחת את חלון השליחות. בכל הפיידרים באפליקציה: המסך הראשי, חלון השליחות (כולל המוצמד), HOME, CONFIG, SENDS, פיידרי הגיין וחלונות הפאן והשליחה.</span>
         </section>
         <section class="sec" style="gap:10px;padding:14px 16px">
           <div style="display:flex;align-items:center;gap:12px">
@@ -6488,7 +6502,7 @@ class App extends Component {
       <span style="font-size:11px;font-weight:700;letter-spacing:.14em;color:#b8a78a">GAIN</span>
       <button class="fader" aria-label=${'Gain ' + (pre ? sv.gain.toFixed(1) + ' dB' : 'unavailable')} disabled=${!pre}
         style=${`width:54px;height:${FH}px;border-radius:8px;background:#151311;box-shadow:inset 0 0 0 1px #2c2721;cursor:${pre ? 'ns-resize' : 'default'};opacity:${pre ? 1 : 0.35}`}
-        onPointerDown=${e => pre && this.gainDown(src, e, T)} onPointerMove=${e => this.gainMove(e)} onPointerUp=${() => { this.gd = null; }} onPointerCancel=${() => { this.gd = null; }}>
+        onPointerDown=${e => pre && this.gainDown(src, e, T)} onPointerMove=${e => this.gainMove(e)} onPointerUp=${() => { this.gd = null; this.fwEnd(); }} onPointerCancel=${() => { this.gd = null; this.fwEnd(); }}>${pre && this.fwOv('g' + srcKey(src))}
         <span class="slot" style="left:27px;top:16px;bottom:16px"></span>
         <span class="cap" style=${`left:9px;width:40px;height:30px;top:${Math.round((1 - n) * T + 3)}px`}></span>
       </button></div>`;
@@ -7359,15 +7373,16 @@ class App extends Component {
     capture(e);
     if (this.dbl('g' + srcKey(s))) { this.updSrc(s, { gain: 0 }); this.gd = null; return; }
     const r = e.currentTarget.getBoundingClientRect();
-    const d = this.gd = { s, y: e.clientY, start: this.srcOf(s).gain, px: r.height * T / (T + 36), sp: gspec(s.grp), hold: true };
+    const d = this.gd = { s, y: e.clientY, start: this.srcOf(s).gain, px: r.height * T / (T + 36), sp: gspec(s.grp), hold: true, fine: this.capOff(e) };
     /* a long press without moving opens the fine gain window (big fader + wheel) */
     clearTimeout(this.gdT); this.gdT = setTimeout(() => { if (this.gd !== d || !d.hold) return; this.gd = null; this.setState({ gainFine: { s }, gfSet: false }); try { navigator.vibrate && navigator.vibrate(14); } catch (_) {} }, 480);
   }
   gainMove(e) {
     const d = this.gd; if (!d) return;
-    if (d.hold) { if (Math.abs(e.clientY - d.y) < 7) return; d.hold = false; clearTimeout(this.gdT); }
+    if (d.hold) { if (Math.abs(e.clientY - d.y) < 7) return; d.hold = false; clearTimeout(this.gdT); if (d.fine) { d.y = e.clientY; this.setState({ fw: { k: 'g' + srcKey(d.s), rot: 0 } }); return; } }
+    if (d.fine) this.setState({ fw: { k: 'g' + srcKey(d.s), rot: e.clientY - d.y } });
     const sp = d.sp, n0 = (d.start - sp.min) / (sp.step * sp.n);
-    const n = clamp(n0 - (e.clientY - d.y) / d.px * (this.state.prefs.gainSpd ?? 1), 0, 1);   /* speed set in settings / the fine gain window */
+    const n = clamp(n0 - (e.clientY - d.y) / d.px * (this.state.prefs.gainSpd ?? 1) * (d.fine ? this.fineSpd() : 1), 0, 1);   /* speed set in settings / the fine gain window */
     const g = Math.round((sp.min + Math.round(n * sp.n) * sp.step) * 10) / 10;
     if (g !== this.srcOf(d.s).gain) { this.updSrc(d.s, { gain: g }); try { navigator.vibrate && navigator.vibrate(4); } catch (_) {} }
   }
@@ -7457,7 +7472,7 @@ class App extends Component {
           <div style="flex:1;min-height:0;display:flex;gap:8px">
             <button class="fader" aria-label=${'Gain ' + (tgt ? tv.gain.toFixed(1) + ' dB' : 'unavailable')} disabled=${!tgt}
               style=${`width:84px;height:${GF}px;cursor:${tgt ? 'ns-resize' : 'default'};opacity:${tgt ? 1 : 0.35}`}
-              onPointerDown=${e => tgt && this.gainDown(tgt, e, GT)} onPointerMove=${e => this.gainMove(e)} onPointerUp=${() => { this.gd = null; }} onPointerCancel=${() => { this.gd = null; }}>
+              onPointerDown=${e => tgt && this.gainDown(tgt, e, GT)} onPointerMove=${e => this.gainMove(e)} onPointerUp=${() => { this.gd = null; this.fwEnd(); }} onPointerCancel=${() => { this.gd = null; this.fwEnd(); }}>${tgt && this.fwOv('g' + srcKey(tgt))}
               ${ticks}
               <span class="slot" style="left:41px;top:16px;bottom:16px"></span>
               <span class="cap" style=${`left:24px;width:40px;height:30px;top:${Math.round((1 - n) * GT + 3)}px`}></span>

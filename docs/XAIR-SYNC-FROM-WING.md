@@ -115,3 +115,52 @@ Triple DEQ, WING player panels already planned separately.
 Air Console has things the WING app lacks: UNDO, compressor GR on every strip meter, analyser with marked
 build-ups and a calm slow window, effect double-tap reset, fast mixer discovery. He may want them in the
 WING app later – mention it once, do not port from that session.
+
+---
+
+# Part 2 (22.12.2026, later): fine fader drag with a wheel – port to Air Console
+
+The user loved this in the WING app and wants it in **every fader** of Air Console too (version 0.9.x).
+WING commits: `0f2134d` and the one after it ("fine drag in every fader"). Reference code in `src/wing-console.html`:
+`fineSpd`, `capOff`, `fwOv`, `fwEnd`, `faderDown`/`faderMove`/`faderUp`, `vfader`, `sdDown`/`sdMove`, `gainDown`/`gainMove`,
+the send faders of `renderSends`, CSS `.fwon .cap`. Test: `dev/tests/t126.mjs`, `t127.mjs`.
+
+## What it does (his words: drag on the knob = normal; drag beside the knob = slow, "like the gain wheel")
+
+- Finger lands **on the knob** (the knob's wide hit area, as today) and moves: normal speed. Unchanged.
+- Finger lands **beside the knob** (above or below it – the area where a still long press opens the sends window)
+  and **moves** more than ~5 px: fine drag. The origin is reset at that moment (no jump), the value moves at
+  `fineSpd()` × the normal speed (default 0.25), and a **wheel is drawn over the fader** while the finger is down:
+  dark ridged wheel, notches that roll with the finger, blue frame and centre line, "FINE" on top (`fwOv`). The knob is
+  drawn above the wheel with a blue glow (`.fwon .cap{z-index:7;...}`, class added to the fader button while the wheel shows).
+  Releasing removes the wheel.
+- **Still long press beside the knob** (no move): opens the sends window exactly as before. **Short tap beside the knob**:
+  opens the strip as before. Double tap on the knob: reset as before. A move cancels the long press, as before.
+- On a send fader inside the sends window, a still tap beside the knob no longer jumps the send there (does nothing –
+  safer live). On the knob it follows the finger as before.
+- Horizontal faders (sideways sends): the same, the wheel rolls sideways.
+- Gain faders (HOME, CONFIG): beside the knob + move = fine (gain speed × fine speed); still long press still opens
+  the fine gain window.
+- Setting (Settings, one row, Hebrew): "גרירה עדינה של פיידר מחוץ לכפתור" – כבוי / עדין מאוד / עדין / בינוני =
+  `prefs.fdrFine` 0 / 0.12 / 0.25 / 0.45, default 0.25. Off = the old behaviour. Text under it:
+  "גוררים על הכפתור של הפיידר: תנועה רגילה. גוררים מעל או מתחת לכפתור: תנועה איטית עם גלגלת. לחיצה ארוכה בלי תנועה
+  עדיין פותחת את חלון השליחות."
+
+## Where in Air Console
+
+Air Console is simpler: almost every fader goes through one `faderDown(spec, e, T, FH)` / `faderMove` / `faderUp`
+(main strips, sends window, sends tab, HOME/CONFIG channel fader, gain via `spec.longOpen`). So:
+1. In `faderDown`, `fine = !onCap && fineSpd() > 0` (onCap is already computed there). Keep its existing "still long press on
+   the knob = slow ×4" (`slow`) – it is a different gesture and stays.
+2. In `faderMove`, when `fine`: on the first move past the threshold reset `f.y` and show the wheel; after that use
+   `dy * fineSpd()`; keep going through `set()` only (LIVE, reported value, hand action – unchanged rules).
+3. `faderUp` and pointer-cancel remove the wheel.
+4. `${this.fwOv(key)}` inside each fader button (key = the fader's path is simplest).
+5. Other drag faders that do not use `faderDown` (fine gain window fader – skip, it is already fine; the `hsDown` sideways
+   sliders, `bd` bars, effect faders `ffader`): apply the same rule where there is a drawn knob; ask the user about the
+   effect faces before changing them.
+6. The X-Air has no bus→bus sends; nothing else from the WING change applies.
+
+Tests: on the knob = normal delta; beside the knob = about a quarter; wheel shown during the drag and gone after;
+still long press beside the knob still opens the sends window; live: a fine drag sends only that fader; walking the
+screens sends nothing.
