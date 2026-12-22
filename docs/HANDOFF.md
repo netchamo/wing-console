@@ -411,3 +411,38 @@ New:
 - Effect faces: double tap on a knob/fader = back to its default.
 - 120 checks.
 - UNDO lives in every top bar (inside `connPill`), not floating – a floating pill covered the EQ gain slider.
+
+## 21. Air Console 0.9.0 – the WING → Air Console sync list (22 Dec)
+
+Done from `docs/XAIR-SYNC-FROM-WING.md` (items 1–14; 15, the launcher icon, waits for another APK change):
+- Top bar right to left: SENDS, MUTE (60×46, red lines and text, glows when a group is muted), ROUTING (framed square), then
+  FX (last nav button, 6 px from ROUTING – content `padding-right` = 140+6+60+6+60+6), settings, AUTO X·Y, PLAYER/REC, CLEAR
+  SOLO, FULL. Every `.navbtn` is framed.
+- `mgRow`: MUTE opens a row over the top bar (covers ROUTING), PLAYER/REC (`prBtns`) on its left, the 4 groups
+  (`/config/mute/k`, `tog()` → `set()`), and a DCA button that opens the existing `renderMg` window (user's choice).
+  Opening re-reads `/config/mute/*` only.
+- Strips show a muted group (`grp/mute` bits & `/config/mute/k`) on their MUTE: `prefs.mgShow` orange (default) / red / blink
+  (`.mgblink`). `grp/mute` of every strip is read with the core values.
+- Top sends row: tapping the chosen bus again leaves sends-on-faders.
+- Layers as pairs of squares (`prefs.layerGrid`, `.lgrid`); fits with the six MIXES squares at 520 high.
+- Swipe on the name boxes changes layer (`swDown/swMove/swUp`, `bankStep`, `.bankmove`; main strip outside; resists past the
+  ends; skips layers without sends in sends mode; a swipe never opens the strip).
+- `prefs.soloUnder` (now default on) = MUTE above SOLO with the dB inside the fader (`data-dbin`).
+- Sends window: left 34 / width DW−68 (wider blurred margins to tap back), faders `.fader.sm` 64 px, menu 108 px,
+  PIN FADER → CHOOSE… (PIN overlay per column) → the pinned send (96 px, gold) beside the strip's fader; UNPIN.
+  `prefs.pinSend[stripId]`.
+- Fine gain (`renderGainFine`, `gfStep`): long press 480 ms on GAIN in HOME and CONFIG (`faderDown` `longOpen`, 7 px move
+  cancels), big fader, wheel, ▲▼ 0.5 dB, gear with `gfWheel`, `gfFader`, `gainSpd` (`GAINSPD`); `gainSpd` also scales the
+  normal gain drag and is in Settings. Every step through `set()`.
+- EQ full screen (`st.eqFull`): floating 54×46 button at the graph's top right; same button on the HOME EQ tile opens the EQ
+  already full. Same graph code – analyser, build-up marks, LC handle, pinch work the same. Leaving the EQ screen ends it.
+- HOME insert square: `fxThumb` of the slot's effect, "FX n A/B · name", green dot when on, or EMPTY (ternaries).
+- INSERT lock (user's request): the slot squares and NO EFFECT do nothing until CHANGE INSERT (bottom of the left column)
+  is pressed; after a choice it locks again; leaving the strip/screen locks it. A slot side used by another strip shows
+  that strip's name in red on its square (`insTakenBy`).
+- Routing: the AUX/USB output source picker is square tiles under a heading per group (`ROUT_GROUPS`, `groupPickPop`,
+  `prefs.routeGrid`). The "all / used / free" filter is not used: every X-Air output always has a source.
+- Settings: a new column "מראה ונוחות" (`renderLooks`) – each option with a tiny drawing: layers, MUTE/SOLO, muted-group
+  look, routing picker, gain drag speed.
+- New-install defaults: layerGrid, soloUnder, routeGrid on, mgShow orange; saved prefs win.
+- 148 checks (new: every item above, at 1180×640 and 520, demo and the fake mixer).

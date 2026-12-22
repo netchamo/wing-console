@@ -7,7 +7,7 @@ const srv = http.createServer((q, r) => { const f = path.join(here, decodeURICom
 const B = await chromium.launch(); let fails = 0, n = 0;
 const ok = (name, cond, detail = '') => { n++; if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  → ' + detail)); };
 async function open(url, vp = { width: 1180, height: 640 }) { const p = await B.newPage({ viewport: vp }); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); }); await p.goto(`http://127.0.0.1:${PORT}/${url}`); await p.waitForTimeout(700); return p; }
-const tap = async (p, text) => { const h = await p.evaluateHandle(t => [...document.querySelectorAll('button')].find(e => e.offsetParent && !e.disabled && e.textContent.trim() === t), text); const e = h.asElement(); if (!e) return false; await e.click(); await p.waitForTimeout(160); return true; };
+const tap = async (p, text) => { const h = await p.evaluateHandle(t => [...document.querySelectorAll('button')].find(e => e.offsetParent && !e.disabled && (e.textContent.trim() === t || (e.dataset.bank !== undefined && e.getAttribute('aria-label') === t))), text); const e = h.asElement(); if (!e) return false; await e.click(); await p.waitForTimeout(160); return true; };
 // drag a fader's knob by dy screen pixels (negative = up)
 async function drag(p, path, dy) { const cap = await p.$(`[data-f="${path}"] .cap`); if (!cap) return false; const b = await cap.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
   await p.mouse.move(x, y); await p.mouse.down(); for (let k = 1; k <= 8; k++) { await p.mouse.move(x, y + dy * k / 8); await p.waitForTimeout(25); } await p.mouse.up(); await p.waitForTimeout(160); return true; }
@@ -24,7 +24,7 @@ const rawSets = p => p.evaluate(() => fake.sets.slice());
 const names = p => p.evaluate(() => [...document.querySelectorAll('.strip .cname')].map(e => e.textContent.trim()));
 const status = p => p.evaluate(() => __app.state.conn.status + '/' + __app.state.conn.model + '/' + __app.state.conn.live);
 const walk = async p => { let t = 0; for (const x of ['In 9–16', 'Returns', 'Buses', 'FX · DCA', 'In 1–8', 'SENDS']) if (await tap(p, x)) t++;
-  const nd = await p.evaluate(() => __app.L().dests.length); for (let k = 0; k < nd; k++) { await p.evaluate(k => document.querySelectorAll('.sofrow button')[k].click(), k); await p.waitForTimeout(90); t++; }
+  const nd = await p.evaluate(() => __app.L().dests.length); for (let k = 0; k < nd; k++) { await p.evaluate(k => { const b = document.querySelectorAll('.sofrow button')[k]; if (b.getAttribute('aria-pressed') !== 'true') b.click(); }, k); await p.waitForTimeout(90); t++; }
   for (const x of ['Returns', 'In 1–8', 'SENDS']) if (await tap(p, x)) t++;
   for (const k of [0, 3, 8]) { await p.evaluate(k => document.querySelectorAll('.strip .cname')[k].click(), k); await p.waitForTimeout(200); for (const tb of ['Config', 'EQ', 'Gate', 'Comp', 'Sends', 'Home']) if (await click(p, `[data-tab="${tb}"]`)) t++; await click(p, '[data-bs="3"]'); await click(p, '[aria-label="Next strip"]'); await back(p); }
   if (await p.$('[data-nav="tape"]')) { await p.evaluate(() => document.querySelector('[data-nav="tape"]').click()); t++; await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('.backbtn').click()); await p.waitForTimeout(160); }
@@ -100,7 +100,7 @@ const walk = async p => { let t = 0; for (const x of ['In 9–16', 'Returns', 'B
   ok('a bus square turns the faders into that bus mix, with its master on the right and the sends row on top', bq.so && bq.d === 'BUS 2' && bq.m && bq.s1 && +bq.row > 0.5, JSON.stringify(bq));
   await click(p, '[data-busq="2"]'); ok('the same square again: back to the main mix', await p.evaluate(() => !__app.state.sofOn && !!document.querySelector('.strip [data-f="/lr/mix/fader"]')));
   ok('six bus squares on the XR16', await p.evaluate(() => document.querySelectorAll('[data-busq]').length === 6));
-  await click(p, '[data-nav="mute"]'); await p.waitForTimeout(500); await click(p, '[data-mg="1"]'); await tap(p, 'DONE');
+  await click(p, '[data-nav="mute"]'); await p.waitForTimeout(500); await click(p, '[data-mgdca]'); await p.waitForTimeout(300); await click(p, '[data-mg="1"]'); await tap(p, 'DONE');
   await (await p.$$('.strip .cname'))[0].click(); await p.waitForTimeout(300); await click(p, '[data-tab="Config"]'); await click(p, '[data-bit="/ch/01/grp/dca:1"]'); await back(p);
   await click(p, '[data-nav="routing"]'); await p.waitForTimeout(500); await click(p, '[data-insrc="3"]'); await click(p, '[data-src="IN 06"]'); await click(p, '[data-link="1"]'); await click(p, '[data-yes]');
   await click(p, '[data-rtab="out"]'); await p.waitForTimeout(400); await click(p, '[data-rsrc="/routing/aux/01"]'); await click(p, '[data-kp="36"]'); await back(p);
@@ -180,7 +180,7 @@ const walk = async p => { let t = 0; for (const x of ['In 9–16', 'Returns', 'B
   c0 = (await sets(p)).length; await click(p, '[data-busq="1"]'); await drag(p, '/ch/03/mix/01/level', -30); await drag(p, '/bus/1/mix/fader', -20); S = await sets(p);
   ok('live: in a bus mix the faders move the sends to that bus and the right fader is the bus master', S.length > c0 && S.slice(c0).every(x => x[0] === '/ch/03/mix/01/level' || x[0] === '/bus/1/mix/fader') && S.slice(c0).some(x => x[0] === '/bus/1/mix/fader'), JSON.stringify(S.slice(c0, c0 + 4)));
   await click(p, '[data-busq="1"]');
-  c0 = (await sets(p)).length; await click(p, '[data-nav="mute"]'); await p.waitForTimeout(500); await click(p, '[data-mg="1"]'); await click(p, '[data-mgpop] [data-t="/dca/1/on"]'); await tap(p, 'DONE'); S = await sets(p);
+  c0 = (await sets(p)).length; await click(p, '[data-nav="mute"]'); await p.waitForTimeout(500); await click(p, '[data-mgdca]'); await p.waitForTimeout(300); await click(p, '[data-mg="1"]'); await click(p, '[data-mgpop] [data-t="/dca/1/on"]'); await tap(p, 'DONE'); S = await sets(p);
   ok('live: the mute window switches mute group 1 on and mutes DCA 1', S.length === c0 + 2 && S[c0][0] === '/config/mute/1' && S[c0][1] === 'i' && S[c0][2] === 1 && S[c0 + 1][0] === '/dca/1/on' && S[c0 + 1][2] === 0, JSON.stringify(S.slice(c0)));
   await click(p, '[data-nav="mute"]'); await p.waitForTimeout(400); await click(p, '[data-mg="1"]'); await click(p, '[data-mgpop] [data-t="/dca/1/on"]'); await tap(p, 'DONE');
   c0 = (await sets(p)).length; const dca0 = await p.evaluate(() => fake.store['/ch/01/grp/dca'][1]);
@@ -200,7 +200,7 @@ const walk = async p => { let t = 0; for (const x of ['In 9–16', 'Returns', 'B
   c0 = S.length; await click(p, '[data-info="1"]'); ok('effect help opens in Hebrew', await p.evaluate(() => !!document.querySelector('[data-fxinfo]') && /[\u0590-\u05FF]/.test(document.querySelector('[data-fxinfo]').textContent))); await p.evaluate(() => __app.setState({ fxInfo: null }));
   await p.waitForTimeout(200); await p.mouse.move(5, 5); await p.evaluate(() => document.querySelector('[data-tap]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(450); await p.mouse.move(6, 5); await p.evaluate(() => document.querySelector('[data-tap]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(300); S = await sets(p);
   ok('live: TAP sets the delay time only (Stereo Delay, par 02)', S.length > c0 && S.slice(c0).every(x => x[0] === '/fx/2/par/02' && x[1] === 'f'), JSON.stringify(S.slice(c0)));
-  await back(p); c0 = S.length; await (await p.$$('.strip .cname'))[0].click(); await p.waitForTimeout(300); await click(p, '[data-tab="Insert"]'); await p.waitForTimeout(500); await click(p, '[data-t="/ch/01/insert/on"]'); await click(p, '[data-ins="7"]'); await p.waitForTimeout(300); S = await sets(p);
+  await back(p); c0 = S.length; await (await p.$$('.strip .cname'))[0].click(); await p.waitForTimeout(300); await click(p, '[data-tab="Insert"]'); await p.waitForTimeout(500); await click(p, '[data-t="/ch/01/insert/on"]'); await click(p, '[data-ins="7"]'); await click(p, '[data-insedit]'); await click(p, '[data-ins="7"]'); await p.waitForTimeout(300); S = await sets(p);
   ok('live: INSERT switches on and picks FX4 A – two values', S.length === c0 + 2 && S[c0][0] === '/ch/01/insert/on' && S[c0][2] === 1 && S[c0 + 1][0] === '/ch/01/insert/sel' && S[c0 + 1][1] === 'i' && S[c0 + 1][2] === 7, JSON.stringify(S.slice(c0)));
   ok('INSERT shows the face of the inserted slot', await p.evaluate(() => !!document.querySelector('.fxface') && /FX 4/.test(document.body.textContent)));
   c0 = S.length; await click(p, '[data-tab="Home"]'); await p.waitForTimeout(300); await click(p, '[data-home="phase"]'); await click(p, '[data-home="link"]'); const lka = await p.evaluate(() => !!__app.state.ask); await p.evaluate(() => __app.setState({ ask: null })); S = await sets(p);
@@ -293,5 +293,66 @@ for (const seed of [1, 2, 3]) { const p = await open('index.html?model=XR18'); a
   await p.evaluate(() => __app.setState({ screen: 'main', sheet: null })); await p.waitForTimeout(600);
   ok('every channel meter carries a compressor reduction bar', await p.evaluate(() => document.querySelectorAll('.strip .mgr[data-gr]').length >= 8));
   ok('no page errors (undo, DCA, GR)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
+
+
+/* ---------- WING → Air Console sync (0.9.0) ---------- */
+{ const p = await open('demo.html'); await p.evaluate(() => { localStorage.removeItem('xair.prefs'); }); await p.reload(); await p.waitForTimeout(1500); await p.evaluate(() => __app.setState({ started: true })); await p.waitForTimeout(400);
+  ok('sync 14: a new install starts with layer squares, MUTE above SOLO, routing squares, orange mute-group look', await p.evaluate(() => { const P = __app.state.prefs; return P.layerGrid === true && P.soloUnder === true && P.routeGrid === true && P.mgShow === 'orange'; }));
+  const bx = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, sel);
+  const fxb = await bx('[data-nav="fx"]'), rt = await bx('[data-nav="routing"]'), mu = await bx('[data-nav="mute"]'), se = await bx('[data-nav="sends"]'), st = await bx('[data-nav="settings"]'), au = await bx('[data-nav="automix"]');
+  ok('sync 1: top bar right to left – SENDS, MUTE, ROUTING, FX, settings, AUTO; FX about 6 px from ROUTING', se && mu && rt && fxb && st && au && mu.r <= se.l && rt.r <= mu.l && fxb.r <= rt.l && Math.abs(rt.l - fxb.r - 6) <= 2 && st.r <= fxb.l && au.r <= st.l, JSON.stringify([au, st, fxb, rt, mu, se]));
+  ok('sync 1: every top-bar button has its own frame; MUTE in red', await p.evaluate(() => [...document.querySelectorAll('.navbtn')].every(e => { const c = getComputedStyle(e); return parseFloat(c.borderTopWidth) >= 1 && c.borderTopStyle === 'solid' && c.borderTopColor !== 'rgba(0, 0, 0, 0)'; }) && /255, 90, 74/.test(getComputedStyle(document.querySelector('[data-nav="mute"]')).color)));
+  await click(p, '[data-nav="mute"]'); await p.waitForTimeout(600);
+  ok('sync 2: MUTE opens a row over the top bar – 4 groups, PLAYER/REC on its left, DCA button; ROUTING covered', await p.evaluate(() => { const r = document.querySelector('[data-mgrow="1"]'); if (!r) return false; const rb = r.getBoundingClientRect(), ro = document.querySelector('[data-nav="routing"]').getBoundingClientRect();
+    return r.querySelectorAll('[data-mgk]').length === 4 && r.querySelectorAll('[data-nav="tape"],[data-nav="rec"]').length === 2 && !!r.querySelector('[data-mgdca]') && rb.right >= ro.right - 1; }));
+  await click(p, '[data-mgk="2"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => { __app.demo['/ch/02/grp/mute'] = 2; __app.demo['/ch/03/grp/mute'] = 0; __app.bump(); }); await p.waitForTimeout(300);
+  ok('sync 3: a channel in a muted group shows it on its MUTE (orange by default), its own mute stays off', await p.evaluate(() => { const b = [...document.querySelectorAll('[data-mghit]')]; return b.some(e => e.dataset.mghit === 'orange') && __app.val('/ch/02/mix/on') === 1; }));
+  await p.evaluate(() => __app.setPref({ mgShow: 'blink' })); await p.waitForTimeout(200);
+  ok('sync 3: the blink look blinks', await p.evaluate(() => !!document.querySelector('[data-mghit="blink"].mgblink')));
+  await click(p, '[data-mgk="2"]'); await click(p, '[data-nav="mute"]'); await p.waitForTimeout(500);
+  await click(p, '[data-nav="sends"]'); await p.waitForTimeout(500); const k0 = await p.evaluate(() => __app.state.sof); await p.waitForTimeout(400); await p.evaluate(k => document.querySelector(`[data-sofk="${k}"]`).click(), k0); await p.waitForTimeout(300);
+  ok('sync 4: tapping the chosen bus again in the top sends row leaves sends-on-faders', await p.evaluate(() => !__app.state.sofOn));
+  ok('sync 5: layers as pairs of squares (2 columns)', await p.evaluate(() => { const g = document.querySelector('[data-lgrid]'); return g && getComputedStyle(g).gridTemplateColumns.split(' ').length === 2 && g.querySelectorAll('[data-bank]').length >= 5; }));
+  const nb = await bx('.strip .cname'); await p.mouse.move(nb.l + 40, nb.t + 15); await p.mouse.down(); for (let i = 1; i <= 12; i++) await p.mouse.move(nb.l + 40 - i * 22, nb.t + 16); await p.mouse.up(); await p.waitForTimeout(800);
+  ok('sync 6: a swipe on the name boxes moves to the next layer (and does not open the strip)', await p.evaluate(() => __app.state.bank === 1 && __app.state.screen === 'main'));
+  await p.evaluate(() => __app.goBank(0)); await p.waitForTimeout(300);
+  ok('sync 7: MUTE above SOLO, the dB inside the fader', await p.evaluate(() => !!document.querySelector('.strip [data-dbin]') && getComputedStyle(document.querySelector('.strip .ms')).flexDirection === 'column'));
+  await p.evaluate(() => __app.setState({ sendsWin: { id: __app.L().ch[0].id } })); await p.waitForTimeout(300); await click(p, '[data-pin="pick"]'); await click(p, '[data-pinpick="2"]'); await p.waitForTimeout(300);
+  ok('sync 8: PIN FADER → choose → the pinned send sits next to the strip fader; window keeps margins', await p.evaluate(() => { const w = document.querySelector('[data-sendswin]'), pin = document.querySelector('[data-pinned="1"]'), r = w.getBoundingClientRect(), sc = r.width / (1180 - 68);
+    return __app.state.prefs.pinSend[__app.L().ch[0].id] === 2 && pin && pin.dataset.scol === '2' && r.left / sc >= 30 && document.querySelectorAll('[data-sendswin] [data-scol]').length === 10; }));
+  await click(p, '[data-pin="unpin"]'); await p.evaluate(() => __app.setState({ sendsWin: null, screen: 'home', sheet: __app.L().ch[0].id })); await p.waitForTimeout(400);
+  ok('sync 11: HOME insert square shows the slot effect picture', await p.evaluate(() => { const t = document.querySelector('[data-tile="INSERT"]'); return t && !!t.querySelector('svg') && /FX 4 A/.test(t.textContent) && !/^0/.test(t.textContent.trim()); }));
+  await click(p, '[data-eqfullhome]'); await p.waitForTimeout(400);
+  ok('sync 10: the HOME EQ button opens the EQ already full screen; the analyser and LC handle are there', await p.evaluate(() => __app.state.screen === 'eq' && __app.state.eqFull && !document.querySelector('.tab') && !!document.querySelector('[data-band="0"]') && !!document.querySelector('[data-rta="eq"]')));
+  await click(p, '[data-eqfull="1"]'); await p.waitForTimeout(300); ok('sync 10: the floating button leaves full screen', await p.evaluate(() => !__app.state.eqFull && !!document.querySelector('.tab')));
+  await p.evaluate(() => __app.setState({ screen: 'insert' })); await p.waitForTimeout(300); const i0 = await p.evaluate(() => __app.val('/ch/01/insert/sel'));
+  await click(p, '[data-ins="3"]'); await p.waitForTimeout(200); const i1 = await p.evaluate(() => __app.val('/ch/01/insert/sel'));
+  await click(p, '[data-insedit]'); await click(p, '[data-ins="3"]'); await p.waitForTimeout(200);
+  ok('insert lock: a slot cannot be taken until CHANGE INSERT; after a choice it locks again', i1 === i0 && await p.evaluate(() => __app.val('/ch/01/insert/sel') === 3 && !__app.state.insEdit));
+  ok('insert lock: a slot used by another channel says so (FX4 B → SNARE)', await p.evaluate(() => /SNARE/.test(document.querySelector('[data-taken="8"]')?.textContent || '')));
+  await p.evaluate(() => __app.setState({ screen: 'settings' })); await p.waitForTimeout(300);
+  ok('sync 13: settings options carry small pictures', await p.evaluate(() => { const L = document.querySelector('[data-looks]'); return L && L.querySelectorAll('[data-look]').length >= 9; }));
+  await click(p, '[data-look="layer-list"]'); ok('sync 13: choosing an option saves it', await p.evaluate(() => __app.state.prefs.layerGrid === false && JSON.parse(localStorage.getItem('xair.prefs')).layerGrid === false));
+  await p.reload(); await p.waitForTimeout(1200); ok('sync 14: saved prefs win over the new defaults', await p.evaluate(() => __app.state.prefs.layerGrid === false && __app.state.prefs.soloUnder === true));
+  await p.evaluate(() => __app.setPref({ layerGrid: true }));
+  ok('no page errors (sync, demo)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
+{ const p = await open('demo.html', { width: 1180, height: 520 }); await p.evaluate(() => __app.setState({ started: true })); await p.waitForTimeout(500);
+  ok('sync 5: at 520 high the layer squares and all six MIXES squares fit', await p.evaluate(() => { const q = [...document.querySelectorAll('[data-busq]')], g = document.querySelector('[data-lgrid]'); return q.length === 6 && !!g && q.every(e => e.getBoundingClientRect().bottom <= innerHeight - 2); }));
+  ok('no page errors (sync 520)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
+{ const p = await open('index.html?model=XR16'); await p.waitForTimeout(2500); await tap(p, 'LIVE OFF'); await tap(p, 'Turn on'); await p.waitForTimeout(300);
+  let c0 = (await sets(p)).length; await click(p, '[data-nav="mute"]'); await p.waitForTimeout(500); await click(p, '[data-mgk="3"]'); await p.waitForTimeout(150); let S = await sets(p);
+  ok('live sync 2: a group in the mute row is one tap through set()', S.length === c0 + 1 && S[c0][0] === '/config/mute/3' && S[c0][2] === 1, JSON.stringify(S.slice(c0)));
+  await click(p, '[data-mgk="3"]'); await click(p, '[data-nav="mute"]'); await p.waitForTimeout(400);
+  await (await p.$$('.strip .cname'))[0].click(); await p.waitForTimeout(600);
+  const gb = await p.evaluate(() => { const e = document.querySelector('[data-f="/headamp/01/gain"]'); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await p.mouse.move(gb.x, gb.y); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(300);
+  ok('live sync 9: a long press on GAIN opens the fine gain window and sends nothing', await p.evaluate(() => !!document.querySelector('[data-gainfine]')) && (await sets(p)).length === c0 + 2);
+  c0 = (await sets(p)).length; await click(p, '[data-gfstep="1"]'); await p.waitForTimeout(150); S = await sets(p);
+  ok('live sync 9: ▲ is one 0.5 dB step through set()', S.length === c0 + 1 && S[c0][0] === '/headamp/01/gain' && Math.abs(S[c0][2] * 144 - Math.round(S[c0][2] * 144)) < 1e-3, JSON.stringify(S.slice(c0)));
+  await click(p, '[data-gfset]'); await click(p, '[data-gfopt="gainSpd:0.5"]'); ok('sync 9: the gear sets the gain fader speed', await p.evaluate(() => __app.state.prefs.gainSpd === 0.5));
+  await p.evaluate(() => __app.setState({ gainFine: null, screen: 'routing', rtab: 'out' })); await p.waitForTimeout(500); await click(p, '[data-rsrc]'); await p.waitForTimeout(300);
+  ok('sync 12: the routing source picker is squares under a heading per group', await p.evaluate(() => document.querySelectorAll('[data-gpick] [data-ghead]').length === 6 && document.querySelectorAll('[data-gpick] [data-kp]').length === 38));
+  ok('no page errors (sync, live)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
 
 console.log(`\n${n - fails} of ${n} passed`); await B.close(); srv.close(); process.exit(fails ? 1 : 0);

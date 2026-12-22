@@ -28,8 +28,11 @@ button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
 .console{position:absolute;top:0;width:1180px;transform-origin:0 0;display:flex;flex-direction:column;overflow:hidden;background:var(--ground);font-family:var(--display);color:var(--ink)}
 .wood{background:repeating-linear-gradient(180deg,rgba(0,0,0,.14) 0 2px,transparent 2px 7px),linear-gradient(90deg,#3a2213,#6e4527 45%,#55331b 70%,#2e1b0f)}
 .topbar{flex:none;display:flex;align-items:center;gap:12px;padding-right:14px;background:linear-gradient(180deg,#2b2723,#1a1815);border-bottom:1px solid #8a6a3a}
-.navbtn{width:60px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:1px solid transparent;border-radius:8px;color:#e9dcc2;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.navbtn{width:60px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(180deg,#2e2924,#1a1714);border:1.5px solid #5e4a2c;border-radius:10px;color:#e9dcc2;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .navbtn.hot{background:#2a2014;border-color:#8a6a3a;color:var(--brass-hi);width:66px}
+@keyframes mgblink{0%,49%{background:#d0392b;color:#fff6ee}50%,100%{background:#2a1513;color:#d48a80}}
+.mgblink{animation:mgblink 1s steps(1) infinite}
+.lgrid{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .strip{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;padding:6px;background:linear-gradient(180deg,#27241f,#1a1815 60%,#161412);border:1px solid #302b25;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 .cname{height:42px;flex:none;border:none;border-radius:4px;padding:0 6px;color:#121110;font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .panmini{position:relative;height:30px;flex:none;padding:0;border:1px solid #34302a;border-radius:15px;background:#100f0d;cursor:ew-resize;touch-action:none}
@@ -52,6 +55,7 @@ button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
 .topbar .tag{white-space:nowrap;flex:none}
 .sofrow::-webkit-scrollbar{display:none}
 .cap{position:absolute;left:24px;width:40px;height:44px;border-radius:5px;background:linear-gradient(180deg,#f4ecda 0%,#ddd3bc 40%,#b9ad93 50%,#d6ccb4 60%,#ece4d0 100%);border:1px solid #6f6656;box-shadow:0 6px 8px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.7)}
+.fader.sm .slot{left:27px}.fader.sm .cap{left:9px;width:38px}.fader.sm .meter{left:50px;width:13px}
 .cap::after{content:"";position:absolute;left:3px;right:3px;top:20px;height:2px;background:#1b1915}
 .layer{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;border:1px solid #302b25;background:#1a1815;color:#e9dcc2;font-weight:600;font-size:19px;letter-spacing:.03em;cursor:pointer}
 .layer i{width:4px;height:26px;border-radius:2px;background:#4a4339}
@@ -99,7 +103,7 @@ import { html, render, Component } from 'https://cdn.jsdelivr.net/npm/htm@3.1.1/
    Safety model: values live in two separate stores – `demo` (never leaves the page) and `desk` (only what the
    mixer reported). The single write path is set()/act(); it needs LIVE on, a value the mixer already reported,
    and a hand gesture in the last 1.5 s. Nothing is ever derived and written back. */
-const DW = 1180, APP_VER = '0.8.0';
+const DW = 1180, APP_VER = '0.9.0';
 const NATIVE = window.XAirNative || null;
 const APK_URL = 'https://github.com/netchamo/wing-console/releases/download/xair-latest/air-console.apk';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -232,6 +236,7 @@ function dumpPaths() {
 const IC = {
   back: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`,
   gear: html`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a7.8 7.8 0 0 1 1.9.8l2.2-1.5 2.4 2.4-1.5 2.2c.3.6.6 1.2.8 1.9l2.6.5v3.4l-2.6.5a7.8 7.8 0 0 1-.8 1.9l1.5 2.2-2.4 2.4-2.2-1.5a7.8 7.8 0 0 1-1.9.8l-.5 2.6h-3.4l-.5-2.6a7.8 7.8 0 0 1-1.9-.8l-2.2 1.5-2.4-2.4 1.5-2.2a7.8 7.8 0 0 1-.8-1.9L2 13.7v-3.4l2.6-.5c.2-.7.5-1.3.8-1.9L3.9 5.7l2.4-2.4 2.2 1.5c.6-.3 1.2-.6 1.9-.8zM12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4z"/></svg>`,
+  unfull: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>`,
   full: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`,
   mute: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>`,
   route: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6c6 0 6 6 10 6M7 18c6 0 6-6 10-6"/></svg>`,
@@ -517,6 +522,10 @@ const ROUT_POS = ['AIN', 'AIN+M', 'IN', 'IN+M', 'PRE EQ', 'PRE EQ+M', 'POST EQ',
 const AUX_OUTS = { XR18: 6, XR16: 4, XR12: 2 };
 const LINK_ASK = 'לקשר את שני הערוצים לסטריאו? המיקסר מעתיק את ההגדרות מהערוץ האי־זוגי לזוגי.';
 /* inserts: strips that have one, and the candidate addresses of the slot choice (0 OFF, 1 FX1A, 2 FX1B … 8 FX4B) */
+const GAINSPD = [[0.25, 'עדין מאוד'], [0.5, 'עדין'], [1, 'רגיל'], [1.6, 'מהיר']];
+/* the routing sources in groups (index ranges into the source list), for the picker as squares under headings */
+const ROUT_GROUPS = n => [['CHANNELS', 'ערוצים', 0, 15, '#7aa7e0'], ['AUX IN', 'כניסת AUX', 16, 17, '#a993d9'], ['FX RETURNS', 'החזרות אפקטים', 18, 25, '#4fc9b7'], ['BUSES', 'באסים', 26, 31, '#c9a25a'],
+  ['FX SENDS', 'שליחות לאפקטים', 32, 35, '#6fd6e8'], ['MAIN', 'מאסטר', 36, 37, '#e0513f'], ...(n > 38 ? [['USB', 'מהמחשב', 38, n - 1, '#8fd0e0']] : [])];
 const INS_KINDS = ['ch', 'bus', 'lr'], INS_SEL = ['sel'];   /* report 0.7.3: insert/sel answers (0 OFF, 1 FX1A … 8 FX4B); insert/fxslot does not */
 const FX_INS_ASK = n => `להעביר את FX${n} למצב אינסרט? הסלוט יפסיק לעבוד כשליחה, והאפקט ישמע רק בערוצים שבהם הוא משובץ.`;
 const FX_ASK = n => `להחליף את האפקט בסלוט ${n}? ההגדרות של האפקט הנוכחי יוחלפו בברירת המחדל של החדש.`;
@@ -531,7 +540,7 @@ class App extends Component {
     const last = load('xair.last', null);
     this.state = { cw: innerWidth, ch: innerHeight, started: !!NATIVE || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true, isFs: false, toast: '', screen: 'main', bank: 0, sofOn: false, sof: 0, sheet: null, band: 1, nameEdit: null, ask: null, sendPop: null, keyPick: null, panPop: null, sendsWin: null, mgPop: false, rtab: 'in', fxSlot: 1, connPop: false, liveAsk: false, rev: 0,
       conn: { status: NATIVE ? 'search' : 'demo', ip: '', name: '', model: '', fw: '', live: false, found: [], update: false, apk: null, dl: -1, wifi: true },
-      prefs: { demoModel: 'XR16', navSwap: false, enter: 'home', eqR: 18, rta: true, sendMeters: true, ...load('xair.prefs', {}) }, last, ipText: last ? last.ip : '', dump: null };
+      prefs: { demoModel: 'XR16', navSwap: false, enter: 'home', eqR: 18, rta: true, sendMeters: true, soloUnder: true, layerGrid: true, routeGrid: true, mgShow: 'orange', gainSpd: 1, gfWheel: 1, gfFader: 1, pinSend: {}, ...load('xair.prefs', {}) }, last, ipText: last ? last.ip : '', dump: null };
     this.desk = {}; this.dtype = {}; this.demo = {}; this.hold = {}; this.pend = new Map(); this.queue = []; this.outq = new Map(); this.missing = new Set();
     this.fxm = new Float32Array(56).fill(-90); this.fxmAt = 0; this.amx = new Float32Array(16); this.amxAt = 0; this.gr = new Float32Array(39); this.grAt = 0; this.rtaR = new Float32Array(RTA_N).fill(-90); this.rtaS = new Float32Array(RTA_N).fill(-90); this.rtaAt = 0; this.rtaDemo = ''; this.ptrs = new Map(); this.mt = new Float32Array(40).fill(-128); this.pk = new Float32Array(40).fill(-128); this.pkT = new Float64Array(40);
     this.sim = new Float32Array(40).fill(-60);
@@ -664,7 +673,7 @@ class App extends Component {
     const L = this.L(), P = ['/-stat/solo'];
     for (let k = 1; k <= 4; k++) P.push('/config/mute/' + k);
     for (let k = 1; k < 16; k += 2) P.push(`/config/chlink/${k}-${k + 1}`); for (let k = 1; k < 6; k += 2) P.push(`/config/buslink/${k}-${k + 1}`);
-    L.all.forEach(s => P.push(...corePaths(s)));
+    L.all.forEach(s => { P.push(...corePaths(s)); if (s.kind !== 'lr' && s.kind !== 'dca') P.push(s.base + '/grp/mute'); });
     if (L.M.rec) P.push('/-stat/usbmounted', '/-stat/tape/state');
     this.need(P, force); this.readView(force);
   }
@@ -693,6 +702,7 @@ class App extends Component {
     if (st.screen === 'automix') { L.ch.forEach(c => P.push(c.name, c.color, c.base + '/automix/group', c.base + '/automix/weight')); ['X', 'Y'].forEach(g => P.push('/config/amixenable/' + g, '/config/amixlock/' + g)); }
     if (st.srcPick || (st.screen === 'config' && sh && sh.kind === 'ch')) { const c = L.byId[st.srcPick] || sh; if (c && c.kind === 'ch') P.push(c.base + '/preamp/rtnsw', c.base + '/config/rtnsrc', c.base + '/config/insrc'); }
     if (st.screen === 'settings') P.push('/-prefs/name', '/-prefs/clockrate', '/-prefs/lan/mode', '/-prefs/lan/addr', '/-prefs/lan/mask', '/-prefs/lan/gateway', '/-prefs/ap/ssid', '/-prefs/ap/channel', '/-prefs/is/mode', '/-prefs/is/ssid', '/-prefs/usbifcmode', '/-stat/autosave');
+    if (st.screen === 'home' && sh && INS_KINDS.includes(sh.kind)) { INS_SEL.forEach(c => P.push(sh.base + '/insert/' + c)); for (let n = 1; n <= 4; n++) P.push(`/fx/${n}/type`, `/fx/${n}/insert`); }
     if (st.screen === 'home' && sh && sh.kind === 'dca') L.all.forEach(x => { if (x.kind !== 'lr' && x.kind !== 'dca') P.push(x.base + '/grp/dca', x.name, x.color, x.fader, x.on); });
     if (st.screen === 'home' && sh && sh.kind === 'ch') { const lo = sh.n % 2 ? sh.n : sh.n - 1; P.push(`/config/chlink/${lo}-${lo + 1}`); }
     if (st.screen === 'tape') { P.push(...TAPE_PATHS); const n = this.desk['/-stat/usb/count']; if (fin(n)) for (let k = 1; k <= Math.min(n, 40); k++) P.push(`/-stat/usb/${String(k).padStart(3, '0')}/name`, `/-stat/usb/${String(k).padStart(3, '0')}/type`); }
@@ -1025,6 +1035,8 @@ class App extends Component {
     if (st.sofOn !== ps.sofOn || st.sof !== ps.sof || st.sheet !== ps.sheet || st.bank !== ps.bank || st.screen !== ps.screen || st.sendsWin !== ps.sendsWin || st.mgPop !== ps.mgPop || st.fxSlot !== ps.fxSlot || st.rtab !== ps.rtab) { this.readView(st.screen !== ps.screen && st.screen !== 'main'); this.paintSoon(); }
     if (CH_SCREENS.includes(st.screen) || ['tape', 'fx', 'routing', 'automix', 'settings'].includes(st.screen) || st.mgPop || st.srcPick) this.readView();
     if (st.connPop && !ps.connPop) this.burst();
+    if (st.eqFull && st.screen !== 'eq') this.setState({ eqFull: false });
+    if (st.sheet !== ps.sheet || st.screen !== ps.screen) { if (st.insEdit) this.setState({ insEdit: false }); }
     if (st.screen !== ps.screen || st.sheet !== ps.sheet || st.prefs.rta !== ps.prefs.rta) { clearTimeout(this.rfT); clearTimeout(this.rfT2); clearTimeout(this.rfT3); clearTimeout(this.rfT4); this.rfT = setTimeout(() => this.rtaFollow(), 250); this.rfT2 = setTimeout(() => this.rtaFollow(), 900); this.rfT3 = setTimeout(() => this.rtaFollow(), 2200); this.rfT4 = setTimeout(() => this.rtaFollow(), 3600); }
     if (st.conn.live !== ps.conn.live && st.conn.live) { this.rfT = setTimeout(() => this.rtaFollow(), 250); this.rfT2 = setTimeout(() => this.rtaFollow(), 1200); }
     if (st.conn.status !== ps.conn.status || st.prefs.demoModel !== ps.prefs.demoModel) { this.mt.fill(-128); this.pk.fill(-128); this.paintSoon(); }
@@ -1058,13 +1070,14 @@ class App extends Component {
     const r = e.currentTarget.getBoundingClientRect(), yy = (e.clientY - r.top) * FH / r.height, capTop = (1 - v0) * T, onCap = yy >= capTop - 30 && yy <= capTop + 74;
     if (spec.def !== null && (onCap || !spec.tap) && this.dbl('f' + spec.path)) { this.set(spec.path, 'f', q(0.75, spec.steps)); this.fd = null; return; }
     this.fd = { spec, y: e.clientY, ly: e.clientY, start: v0, px: r.height * T / FH, moved: false, tapOpen: !!spec.tap && !onCap, slow: 1 };
-    if (onCap || !spec.tap) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { f.slow = 4; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} } }, 450);
+    if (spec.longOpen) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { this.fd = null; this.fdLp = true; try { navigator.vibrate && navigator.vibrate(14); } catch (_) {} spec.longOpen(); } }, 480);
+    else if (onCap || !spec.tap) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { f.slow = 4; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} } }, 450);
     else if (spec.long) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { this.fd = null; this.fdLp = true; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} spec.long(); } }, 500);
   }
   faderMove(e) {
     const f = this.fd; if (!f) return; const dy = e.clientY - f.y;
-    if (!f.moved && Math.abs(dy) > 4) { f.moved = true; clearTimeout(this.ft); }
-    if (f.moved && !f.dead && !f.tapOpen) this.set(f.spec.path, 'f', q(f.start - dy / (f.px * f.slow), f.spec.steps));
+    if (!f.moved && Math.abs(dy) > (f.spec.longOpen ? 7 : 4)) { f.moved = true; clearTimeout(this.ft); }
+    if (f.moved && !f.dead && !f.tapOpen) this.set(f.spec.path, 'f', q(f.start - dy / (f.px * f.slow) * (f.spec.spd || 1), f.spec.steps));
   }
   faderUp() { clearTimeout(this.ft); if (this.fdLp) { this.fdLp = false; this.eatClicks(300); return; } const f = this.fd; this.fd = null; if (f && f.tapOpen && !f.moved) { this.eatClicks(); f.spec.tap(); } }
   panDown(path, e, s) {
@@ -1084,15 +1097,34 @@ class App extends Component {
     const st = this.state, L = this.L(), s = L.byId[st.sendsWin.id]; if (!s) return null;
     const close = () => this.setState({ sendsWin: null, sendPop: null }), M = st.prefs.sendMeters !== false;
     const G = [...L.ch, L.aux, ...L.rtn], go = d => { const n = G[(G.indexOf(s) + d + G.length) % G.length]; this.smPk = {}; this.setState({ sendsWin: { id: n.id }, sendPop: null }); };
-    const PH = Hd - 40, FH = PH - 24 - 26 - 36 - 18 - 30, T = FH - 44, v = this.val(s.fader), on = this.val(s.on), col = this.val(s.color);
+    const PH = Hd - 52, FH = PH - 24 - 26 - 36 - 18 - 30, T = FH - 44, v = this.val(s.fader), on = this.val(s.on), col = this.val(s.color);
+    /* a pinned send sits next to the strip's own fader (per strip, kept in the settings) */
+    const pins = st.prefs.pinSend || {}, pk = pins[s.id] !== undefined && L.dests[+pins[s.id]] ? +pins[s.id] : -1, pick = !!st.sendsWin.pick;
+    const setPin = k => { this.setPref({ pinSend: { ...(this.state.prefs.pinSend || {}), [s.id]: k } }); this.setState({ sendsWin: { id: s.id } }); };
+    const unPin = () => { const o = { ...(this.state.prefs.pinSend || {}) }; delete o[s.id]; this.setPref({ pinSend: o }); this.setState({ sendsWin: { id: s.id } }); };
     const ab = 'flex:1;height:58px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2e2924,#1a1714);border:1px solid #5a4630;color:var(--brass-hi)';
     this.smSpec = [];
+    const sendCol = (d, k, pinned) => { const p = sendPath(s, d), sv = this.val(p), b = s.base + '/mix/' + pad2(d.k), tap = this.val(b + '/tap'), grp = this.val(b + '/grpon'), dc = this.val(d.strip.color);
+            return html`<div data-scol=${k} data-pinned=${pinned ? '1' : ''} style=${`flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:8px;${pinned ? 'background:#1f1a12;border:1.5px solid #c9a25a;box-shadow:0 0 12px rgba(201,162,90,.3)' : 'background:#161412;border:1px solid #2c2721'}`}>
+              ${pick && html`<button data-pinpick=${k} onClick=${() => setPin(k)} aria-label=${'Pin ' + d.label} style="position:absolute;inset:0;z-index:3;border-radius:8px;cursor:pointer;background:rgba(20,16,10,.72);border:1.5px dashed #f3c27a;color:#f3c27a;font-size:16px;font-weight:900;letter-spacing:.14em">PIN</button>`}
+              <span style=${`width:100%;box-sizing:border-box;padding:3px 4px;border-radius:5px;text-align:center;font-size:13px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${fin(dc) && dc ? nameLook(dc) : `color:#121110;background:${d.col}`}`}>${this.nm(d.strip) || d.label}</span>
+              <button class="pill" data-swtap=${k} aria-label=${'Send settings ' + d.label} onClick=${() => this.setState({ sendPop: { k } })}
+                style=${`width:100%;height:32px;padding:0;border-radius:6px;font-size:12px;letter-spacing:.02em;${tap === 5 ? (grp === 1 ? 'background:#2a2014;color:var(--brass-hi);border-color:var(--brass)' : 'color:#8a8170') : ''}`}>${fin(tap) && TAPS[tap] ? TAPS[tap][0] + (tap === 5 ? (grp === 1 ? ' ON' : ' OFF') : '') : '···'}</button>
+              <span style="font-family:var(--mono);font-size:11px;color:#d9cdb3">${dbText(sv)}</span>
+              <button class="fader sm" data-f=${p} style=${`height:${FH}px;width:64px`} aria-label=${d.label + ' send ' + dbText(sv)}
+                onPointerDown=${e => this.faderDown({ path: p, steps: STEPS.level }, e, T, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
+                <span class="slot"></span>
+                ${fin(sv) && html`<span style=${`position:absolute;left:27px;width:6px;bottom:20px;height:${Math.round(clamp(sv, 0, 1) * (T - 0))}px;border-radius:3px;background:${d.col};opacity:.5`}></span>`}
+                ${M && smeter({ mt: s.mt, send: p, tap: b + '/tap', fader: s.fader, on: s.on })}
+                ${fin(sv) && html`<span class="cap" style=${'top:' + Math.round((1 - clamp(sv, 0, 1)) * T) + 'px'}></span>`}
+              </button>
+            </div>`; };
     const smeter = sp => { const k = this.smSpec.push(sp) - 1, c = html`<span class="mcol" data-sm=${k}><span class="mfill" style=${`height:0%;background-size:100% ${T}px`}></span><span class="mpk" style="bottom:0;opacity:0"></span></span>`;
       return html`<span class="meter" style=${`height:${T}px`}>${c}${c}</span>`; };
     return html`
       <button class="scrim" style="z-index:4" aria-label="Close sends" onClick=${close}></button>
-      <div class="pop" data-sendswin=${s.id} style=${`z-index:5;left:20px;top:20px;width:1140px;height:${PH}px;padding:12px 14px;gap:10px;flex-direction:row`}>
-        <div style="width:122px;flex:none;display:flex;flex-direction:column;gap:8px">
+      <div class="pop" data-sendswin=${s.id} style=${`z-index:5;left:34px;top:26px;width:${DW - 68}px;height:${PH}px;padding:12px 12px;gap:8px;flex-direction:row`}>
+        <div style="width:108px;flex:none;display:flex;flex-direction:column;gap:8px">
           <div style="display:flex;gap:8px">
             <button aria-label="Previous channel" style=${ab} onClick=${() => go(-1)}><svg width="30" height="30" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button aria-label="Next channel" style=${ab} onClick=${() => go(1)}><svg width="30" height="30" viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -1100,26 +1132,17 @@ class App extends Component {
             <span style="display:block;font-family:var(--mono);font-size:11px;font-weight:600;opacity:.7;margin-top:3px">${s.def}</span></span>
           <span style="font-size:13px;font-weight:700;letter-spacing:.16em;color:#9b927f;text-align:center">SENDS</span>
           <span style="flex:1"></span>
+          ${pk >= 0 ? html`<button data-pin="unpin" onClick=${unPin} style="height:44px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:800;letter-spacing:.08em;background:#2a2014;border:1px solid #c9a25a;color:var(--brass-hi)">UNPIN</button>`
+            : html`<button data-pin=${pick ? 'cancel' : 'pick'} aria-pressed=${String(pick)} onClick=${() => this.setState({ sendsWin: { id: s.id, pick: !pick } })}
+              style=${`height:44px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:800;letter-spacing:.06em;${pick ? 'background:#f3c27a;color:#1a1405;border:1px solid #f3c27a;box-shadow:0 0 12px rgba(243,194,122,.5)' : 'background:#141210;border:1px solid #6a5232;color:var(--brass-hi)'}`}>${pick ? 'CHOOSE…' : 'PIN FADER'}</button>`}
           <button data-smt="1" aria-pressed=${String(M)} onClick=${() => this.setPref({ sendMeters: !M })}
             style=${`height:46px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;letter-spacing:.08em;${M ? 'background:#16221a;border:1px solid #4f8a5c;color:#9fe0a8' : 'background:#141210;border:1px solid #3a342c;color:#8a8170'}`}>${M ? 'METERS ON' : 'METERS OFF'}</button>
           <button onClick=${close} style="height:66px;border-radius:12px;cursor:pointer;font-size:20px;font-weight:800;letter-spacing:.14em;color:#1a1405;background:linear-gradient(180deg,#f3c27a,#c9933f);border:1px solid #f3c27a;box-shadow:0 0 18px rgba(243,194,122,.45),inset 0 1px 0 rgba(255,255,255,.4)">DONE</button>
         </div>
         <div style="flex:1;min-width:0;display:flex;gap:4px">
-          ${L.dests.map((d, k) => { const p = sendPath(s, d), sv = this.val(p), b = s.base + '/mix/' + pad2(d.k), tap = this.val(b + '/tap'), grp = this.val(b + '/grpon'), dc = this.val(d.strip.color);
-            return html`<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:8px;background:#161412;border:1px solid #2c2721">
-              <span style=${`width:100%;box-sizing:border-box;padding:3px 4px;border-radius:5px;text-align:center;font-size:13px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${fin(dc) && dc ? nameLook(dc) : `color:#121110;background:${d.col}`}`}>${this.nm(d.strip) || d.label}</span>
-              <button class="pill" data-swtap=${k} aria-label=${'Send settings ' + d.label} onClick=${() => this.setState({ sendPop: { k } })}
-                style=${`width:100%;height:32px;padding:0;border-radius:6px;font-size:12px;letter-spacing:.02em;${tap === 5 ? (grp === 1 ? 'background:#2a2014;color:var(--brass-hi);border-color:var(--brass)' : 'color:#8a8170') : ''}`}>${fin(tap) && TAPS[tap] ? TAPS[tap][0] + (tap === 5 ? (grp === 1 ? ' ON' : ' OFF') : '') : '···'}</button>
-              <span style="font-family:var(--mono);font-size:11px;color:#d9cdb3">${dbText(sv)}</span>
-              <button class="fader" data-f=${p} style=${`height:${FH}px;width:84px`} aria-label=${d.label + ' send ' + dbText(sv)}
-                onPointerDown=${e => this.faderDown({ path: p, steps: STEPS.level }, e, T, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
-                <span class="slot"></span>
-                ${fin(sv) && html`<span style=${`position:absolute;left:41px;width:6px;bottom:20px;height:${Math.round(clamp(sv, 0, 1) * (T - 0))}px;border-radius:3px;background:${d.col};opacity:.5`}></span>`}
-                ${M && smeter({ mt: s.mt, send: p, tap: b + '/tap', fader: s.fader, on: s.on })}
-                ${fin(sv) && html`<span class="cap" style=${'top:' + Math.round((1 - clamp(sv, 0, 1)) * T) + 'px'}></span>`}
-              </button>
-            </div>`; })}
+          ${L.dests.map((d, k) => k === pk ? null : sendCol(d, k, false))}
         </div>
+        ${pk >= 0 && html`<div style="width:96px;flex:none;display:flex">${sendCol(L.dests[pk], pk, true)}</div>`}
         <div style="width:124px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:8px;background:#1a1714;border:1.5px solid #6a5232">
           <span style=${`width:100%;padding:5px 4px;border-radius:5px;text-align:center;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${nameLook(col)}`}>${this.nm(s) || s.def}</span>
           <button data-t=${s.on} onClick=${() => this.tog(s.on)} aria-pressed=${String(on === 0)} style=${`width:100%;height:32px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;${on === 0 ? 'background:#d0392b;color:#fff6ee;border:1px solid #d0392b' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>MUTE</button>
@@ -1222,7 +1245,7 @@ class App extends Component {
       const card = (title, sub, b, labels, w) => { const v = this.val(b + '/src'), pz = this.val(b + '/pos');
         return html`<div class="sec" style=${`padding:10px;gap:8px;${w}`}>
           <span style="font-size:20px;font-weight:800;letter-spacing:.06em;color:#f1e7d2">${title}</span><span style="font-size:12px;color:#8c8272;margin-top:-6px">${sub}</span>
-          <button class="box big" data-rsrc=${b} style="cursor:pointer" onClick=${() => this.setState({ keyPick: { path: b + '/src', title: title + ' · SOURCE', labels, cols: 6, h: 40, w: 1000, ph: 420 } })}>
+          <button class="box big" data-rsrc=${b} style="cursor:pointer" onClick=${() => this.setState({ keyPick: { path: b + '/src', title: title + ' · SOURCE', labels, cols: 6, h: 40, w: 1000, ph: 420, groups: ROUT_GROUPS(labels.length) } })}>
             <b>Source</b><em style="display:flex;align-items:center;gap:6px;max-width:150px;overflow:hidden">${fin(v) && labels[v] ? labels[v] : '···'}<span style="color:#b8a78a">▾</span></em></button>
           <button class="box" data-rpos=${b} style="cursor:pointer" onClick=${() => this.setState({ keyPick: { path: b + '/pos', title: title + ' · TAP', labels: ROUT_POS, cols: 4 } })}>
             <b>Tap</b><em style="display:flex;align-items:center;gap:6px">${fin(pz) && ROUT_POS[pz] ? ROUT_POS[pz] : '···'}<span style="color:#b8a78a">▾</span></em></button>
@@ -1256,6 +1279,7 @@ class App extends Component {
   }
   keyPickPop(Hd) {
     const kp = this.state.keyPick;
+    if (kp.groups && this.state.prefs.routeGrid !== false) return this.groupPickPop(Hd);
     return html`<button class="scrim" style="z-index:6" aria-label="Close" onClick=${() => this.setState({ keyPick: null })}></button>
         <div class="pop" style=${`z-index:7;left:${(DW - (kp.w || 700)) / 2}px;top:${Math.max(8, Math.round((Hd - (kp.ph || 360)) / 2))}px;width:${kp.w || 700}px;padding:16px;gap:10px;max-height:${Hd - 16}px;overflow:auto`}>
           <div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px;font-weight:700;letter-spacing:.08em;color:var(--brass-hi);flex:1">${kp.title}</span><button class="small" onClick=${() => this.setState({ keyPick: null })}>CLOSE</button></div>
@@ -1263,6 +1287,23 @@ class App extends Component {
             style=${`height:${kp.h || 46}px;padding:0 6px;font-size:14px;letter-spacing:.02em;text-transform:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis`}
             onClick=${() => { if (kp.ask) { this.setState({ keyPick: null, ask: { text: kp.ask, path: kp.path, value: k } }); return; } this.pick(kp.path, k); this.setState({ keyPick: null }); }}>${l}</button>`)}</div>
         </div>`;
+  }
+  /* a source picker as square tiles under a heading for each group, one scrolling list (routing squares on) */
+  groupPickPop(Hd) {
+    const kp = this.state.keyPick, cur = this.val(kp.path), close = () => this.setState({ keyPick: null });
+    return html`<button class="scrim" style="z-index:6" aria-label="Close" onClick=${close}></button>
+      <div class="pop" data-gpick="1" style=${`z-index:7;left:${(DW - 1060) / 2}px;top:8px;width:1060px;height:${Hd - 16}px;padding:14px 16px;gap:10px`}>
+        <div style="display:flex;align-items:center;gap:10px;flex:none"><span style="font-size:20px;font-weight:700;letter-spacing:.08em;color:var(--brass-hi);flex:1">${kp.title}</span><button class="small" onClick=${close}>CLOSE</button></div>
+        <div style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:min-content;gap:8px;align-content:start;padding:2px">
+          ${kp.groups.map(([t, heb, a, b, col]) => html`<div data-ghead=${t} style=${`grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-top:6px;padding:6px 12px;border-radius:8px;background:linear-gradient(90deg,${col}33,transparent 70%);border-left:5px solid ${col}`}>
+              <span style="font-size:17px;font-weight:900;letter-spacing:.1em;color:#fbf3e2">${t}</span><span dir="rtl" style=${`${HEB};font-size:15px;font-weight:700;color:#fbf3e2;opacity:.85`}>${heb}</span></div>
+            ${kp.labels.slice(a, b + 1).map((l, i) => { const k = a + i, on = cur === k, m = /^(\S+)\s+(.+)$/.exec(l), code = m && /\d/.test(m[1]) ? m[1] : l, name = m && /\d/.test(m[1]) ? m[2] : '';
+              return html`<button data-kp=${k} aria-pressed=${String(on)} onClick=${() => { if (kp.ask) { this.setState({ keyPick: null, ask: { text: kp.ask, path: kp.path, value: k } }); return; } this.pick(kp.path, k); close(); }}
+                style=${`height:80px;min-width:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;position:relative;overflow:hidden;${on ? `background:${col}30;border:2px solid ${col};box-shadow:0 0 12px ${col}66` : 'background:#161412;border:1px solid #302b25'}`}>
+                <i style=${`position:absolute;left:8px;right:8px;top:5px;height:3px;border-radius:2px;background:${col};opacity:${on ? 1 : 0.6}`}></i>
+                <span style=${`font-family:var(--mono);font-size:${name ? 12 : 16}px;font-weight:700;color:${name ? '#b8a78a' : '#f1e7d2'};white-space:nowrap`}>${code}</span>
+                ${name && html`<span style="font-size:14px;font-weight:800;color:#f1e7d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${name}</span>`}</button>`; })}`)}
+        </div></div>`;
   }
   /* ---------- effects: values, controls, faces ---------- */
   fxT(n) { const t = this.val(`/fx/${n}/type`); return Number.isInteger(t) && t >= 0 && t < FX_KEYS.length ? t : -1; }
@@ -1849,6 +1890,8 @@ class App extends Component {
       ${this.chanPopsLite(Hd)}`;
   }
   /* which strips use a slot as an insert (and on which side) */
+  /* the other strips that use slot side kk (1 FX1A … 8 FX4B) as their insert */
+  insTakenBy(kk, self) { const L = this.L(), out = []; [...L.ch, ...L.bus, L.lr].forEach(x => { if (x === self) return; const p = this.insSel(x); if (p && this.val(p) === kk && this.val(x.base + '/insert/on') === 1) out.push(this.nm(x) || x.def); }); return out; }
   insUsers(n) { const L = this.L(), out = []; [...L.ch, ...L.bus, L.lr].forEach(s => { const p = this.insSel(s); if (!p || this.val(s.base + '/insert/on') !== 1) return; const v = this.val(p);
     if (fin(v) && v > 0 && Math.ceil(v / 2) === n) out.push((this.nm(s) || s.def) + (fxDual(this.fxK(n)) ? ' ' + (v % 2 ? 'A' : 'B') : '')); }); return out; }
   /* the address that holds a strip's insert slot: /insert/sel (confirmed on the XR16, fw 1.19) – used only once the mixer has reported it */
@@ -1860,26 +1903,34 @@ class App extends Component {
     const k = fin(v) ? v : 0, n = k > 0 ? Math.ceil(k / 2) : 0, half = k > 0 ? (k % 2 ? 'A' : 'B') : '', K = n ? this.fxK(n) : '', dual = fxDual(K), side = dual ? half : '';
     const slotIns = n ? this.val(`/fx/${n}/insert`) : undefined, BH = Math.round(Hd - 72);
     const FW = DW - 28 - 230 - 112 - 62 - 30, FHh = BH - 56;
-    const sbtn = (kk) => { const nn = Math.ceil(kk / 2), sd = kk % 2 ? 'A' : 'B', t = this.fxT(nn), c = FX_COL[t >= 0 ? FX_FAM(t) : 'REVERB'], sel = k === kk, iok = this.val(`/fx/${nn}/insert`) === 1;
-      return html`<button data-ins=${kk} aria-pressed=${String(sel)} onClick=${() => sp ? this.pick(sp, kk) : this.toastRO('המיקסר לא דיווח על בחירת הסלוט באינסרט')}
-        style=${`height:${Math.max(44, Math.min(58, (BH - 210) / 4))}px;min-width:0;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 9px;position:relative;overflow:hidden;text-align:left;
-          ${sel ? `background:${c}2a;border:1.5px solid ${c};box-shadow:0 0 12px ${c}66` : 'background:#161412;border:1px solid #302b25'};opacity:${iok || sel ? 1 : 0.55}`}>
+    /* changing the insert is locked until CHANGE INSERT is pressed: taking a slot can take it from another channel */
+    const ED = !!st.insEdit, choose = kk => { if (!sp) { this.toastRO('המיקסר לא דיווח על בחירת הסלוט באינסרט'); return; } if (!ED) { this.toast('כדי לשנות את האינסרט לחץ קודם על CHANGE INSERT'); return; } if (this.pick(sp, kk) !== false) this.setState({ insEdit: false }); };
+    const sbtn = (kk) => { const nn = Math.ceil(kk / 2), sd = kk % 2 ? 'A' : 'B', t = this.fxT(nn), c = FX_COL[t >= 0 ? FX_FAM(t) : 'REVERB'], sel = k === kk, iok = this.val(`/fx/${nn}/insert`) === 1, by = this.insTakenBy(kk, s);
+      return html`<button data-ins=${kk} aria-pressed=${String(sel)} aria-disabled=${String(!ED && !sel)} onClick=${() => choose(kk)}
+        style=${`height:${Math.max(42, Math.min(58, (BH - 280) / 4))}px;min-width:0;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 9px;position:relative;overflow:hidden;text-align:left;
+          ${sel ? `background:${c}2a;border:1.5px solid ${c};box-shadow:0 0 12px ${c}66` : 'background:#161412;border:1px solid #302b25'};opacity:${sel ? 1 : !ED ? 0.4 : iok ? 1 : 0.55};${ED && !sel ? `outline:1px dashed ${c}88;outline-offset:1px` : ''}`}>
         <i style=${`position:absolute;left:0;top:0;bottom:0;width:4px;background:${c}`}></i>
         <span style=${`font-size:13px;font-weight:900;letter-spacing:.08em;color:${c}`}>FX${nn} ${sd}</span>
-        <span style="font-size:11px;color:#cbbd9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${t >= 0 ? FX_NAMES[t].replace(/^(Stereo|Dual) /, '') : '···'}</span></button>`; };
+        <span style="font-size:11px;color:#cbbd9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${t >= 0 ? FX_NAMES[t].replace(/^(Stereo|Dual) /, '') : '···'}</span>
+        ${by.length ? html`<span data-taken=${kk} style="position:absolute;right:4px;top:3px;font-size:9px;font-weight:900;letter-spacing:.04em;padding:1px 4px;border-radius:4px;background:#5a1e18;color:#ffb4a8;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${by[0]}</span>` : ''}</button>`; };
     return html`
       ${this.chanHeader('Insert', s)}
       <div style="flex:1;min-height:0;display:flex;gap:10px;padding:10px 14px">
         <section class="sec" style="width:230px;flex:none;padding:8px;gap:8px">
           <button data-t=${onP} aria-pressed=${String(on === 1)} onClick=${() => this.tog(onP)}
             style=${`height:54px;flex:none;border-radius:9px;cursor:pointer;font-size:19px;font-weight:900;letter-spacing:.12em;${on === 1 ? 'background:#1d2a19;color:#a6e39c;border:1px solid #62b85c;box-shadow:0 0 14px rgba(98,184,92,.4)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}${on === undefined ? ';opacity:.45' : ''}`}>INSERT ${on === 1 ? 'ON' : 'OFF'}</button>
-          <button data-ins="0" aria-pressed=${String(k === 0)} onClick=${() => sp ? this.pick(sp, 0) : this.toastRO('המיקסר לא דיווח על בחירת הסלוט באינסרט')} class=${'pill' + (k === 0 ? ' on' : '')} style="height:40px;flex:none">NO EFFECT</button>
+          <button data-ins="0" aria-pressed=${String(k === 0)} onClick=${() => choose(0)} class=${'pill' + (k === 0 ? ' on' : '')} style=${`height:40px;flex:none;opacity:${ED || k === 0 ? 1 : 0.4}`}>NO EFFECT</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${[1, 2, 3, 4, 5, 6, 7, 8].map(sbtn)}</div>
           <span dir="rtl" style=${`${HEB};font-size:12.5px;line-height:1.5;color:#8c8272;${sp && Hd < 600 ? 'display:none' : ''}`}>${!sp ? 'המיקסר עוד לא דיווח על בחירת הסלוט באינסרט.' : 'A ו־B הם שני הצדדים של הסלוט: באפקט כפול כל צד הוא מכשיר נפרד, ובאפקט סטריאו הם הצד השמאלי והימני שלו. סלוט עמום מוגדר כרגע כשליחה (SEND) ולא כאינסרט.'}</span>
+          <span style="flex:1"></span>
+          <button data-insedit=${ED ? '1' : '0'} aria-pressed=${String(ED)} onClick=${() => this.setState({ insEdit: !ED })}
+            style=${`height:52px;flex:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:900;letter-spacing:.1em;${ED ? 'background:#f3c27a;color:#1a1405;border:1.5px solid #ffd99a;box-shadow:0 0 16px rgba(243,194,122,.55)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a'}`}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">${ED ? html`<path d="M7 11V7a5 5 0 0 1 9.6-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>` : html`<path d="M7 11V7a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`}<rect x="4.5" y="11" width="15" height="10" rx="2" fill="currentColor"/></svg>
+            ${ED ? 'CHOOSE A SLOT' : 'CHANGE INSERT'}</button>
         </section>
         <section class="sec" style="flex:1;min-width:0;gap:8px;padding:8px 10px">
           ${!n ? html`<div dir="rtl" style=${`${HEB};flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#9b927f;font-size:17px`}>
-              <span style="font-size:46px;opacity:.5">⎘</span><span>אין אפקט באינסרט של הערוץ. בחר סלוט מימין כדי לשבץ אותו.</span></div>`
+              <span style="font-size:46px;opacity:.5">⎘</span><span>אין אפקט באינסרט של הערוץ. כדי לשבץ, לחץ על CHANGE INSERT ובחר סלוט.</span></div>`
             : html`${this.fxBar(n, side, false)}
               ${slotIns === 0 && html`<div dir="rtl" style=${`${HEB};display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;background:#2a1a10;border:1px solid #8a5a2a;font-size:14px;color:#ffc98f`}>
                 <span style="flex:1">הסלוט FX${n} מוגדר כרגע כשליחה. כדי שיעבוד כאינסרט צריך להעביר אותו למצב INSERT.</span>
@@ -2063,44 +2114,54 @@ class App extends Component {
 
   renderMain(Hd) {
     const st = this.state, L = this.L(), bank = L.banks[st.bank] || L.banks[0];
-    const SU = !!st.prefs.soloUnder, FH = Math.round(Hd - 244 - (SU ? 36 : 0)), T = FH - 44;
+    const SU = !!st.prefs.soloUnder, FH = Math.round(Hd - 244 - (SU ? 36 - 18 : 0)), T = FH - 44;
     const marks = [[1, '+10'], [0.875, '+5'], [0.75, '0'], [0.625, '-5'], [0.5, '-10'], [0.375, '-20'], [0.25, '-30'], [0.125, '-50'], [0, '-∞']]
       .map(m => { const c = Math.round((1 - m[0]) * T + 22); return { label: m[1], top: c - 7, tick: c }; });
     const SO = st.sofOn, D = SO ? L.dests[st.sof] : null, tcol = D ? D.col : '', cmp = Hd < 600;
     const strip = (s, tgt) => {
       const snd = SO && !tgt, fp = snd ? sendPath(s, D) : s.fader, v = this.val(fp), on = this.val(s.on), solo = this.val(s.solo), pan = s.pan ? this.val(s.pan) : undefined, nm = this.nm(s), col = this.val(s.color);
       const isMain = s.kind === 'lr' || tgt;
+      /* muted through a mute group it belongs to: the mixer silences it while its own MUTE stays off */
+      const gm = this.val(s.base + '/grp/mute'), mgHit = !snd && on !== 0 && Number.isInteger(gm) && [0, 1, 2, 3].some(k => (gm >> k) & 1 && this.val('/config/mute/' + (k + 1)) === 1), mgSt = st.prefs.mgShow || 'orange';
       return html`
       <div class="strip" style=${tgt ? `margin-left:8px;border-color:${tcol};box-shadow:0 0 14px ${tcol}55` : isMain ? 'margin-left:8px;border-color:#6a5232' : ''}>
-        <button class="cname" style=${nameLook(col) + (isMain ? ';font-size:15px;letter-spacing:.02em' : '')} aria-label=${'Open ' + (nm || s.def)} onClick=${() => this.openStrip(s.id)}>${nm || s.def}</button>
+        <button class="cname" style=${nameLook(col) + (isMain ? ';font-size:15px;letter-spacing:.02em' : '')} aria-label=${'Open ' + (nm || s.def)}
+          onPointerDown=${e => { if (!isMain) this.swDown(e); }} onPointerMove=${e => this.swMove(e)} onPointerUp=${e => this.swUp(e)} onPointerCancel=${e => this.swUp(e, true)}
+          onClick=${() => { if (this.swEat) { this.swEat = false; return; } this.openStrip(s.id); }}>${nm || s.def}</button>
         ${snd ? html`<div class="panmini" style=${`display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;letter-spacing:.12em;color:${tcol};border-color:${tcol}66`}>→ ${D.label}</div>`
           : s.pan ? html`<button class="panmini" aria-label=${'Pan ' + panText(pan)} onPointerDown=${e => this.panDown(s.pan, e, s)} onPointerMove=${e => this.panMove(e)} onPointerUp=${() => this.panUp()} onPointerCancel=${() => this.panUp()}>
           <span style="position:absolute;left:50%;top:7px;bottom:7px;width:1px;background:#4a4339"></span>
           <span style="position:absolute;left:12px;right:12px;top:0;bottom:0">${pan !== undefined && html`<span class="knob" style=${`left:${pan * 100}%;width:18px;height:18px;margin:-9px 0 0 -9px`}></span>`}</span>
         </button>` : html`<div class="panmini" style="border-color:transparent;background:transparent"></div>`}
-        <div class="ms" style=${SU ? `flex-direction:column;height:${isMain ? 32 : 68}px` : ""}>
-          <button onClick=${() => this.tog(s.on)} aria-pressed=${String(on === 0)} aria-label=${'Mute ' + (nm || s.def)}
-            style=${on === 0 ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)' : `background:#2a1513;color:#d48a80;border:1px solid #4a2420${on === undefined ? ';opacity:.45' : ''}`}>MUTE</button>
+        <div class="ms" style=${SU ? (isMain ? 'height:64px' : 'flex-direction:column;height:64px') : ''}>
+          <button onClick=${() => this.tog(s.on)} aria-pressed=${String(on === 0)} aria-label=${'Mute ' + (nm || s.def) + (mgHit ? ', muted by its mute group' : '')} data-mghit=${mgHit ? mgSt : ''}
+            class=${mgHit && mgSt === 'blink' ? 'mgblink' : ''}
+            style=${on === 0 ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)'
+              : mgHit && mgSt === 'red' ? 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a;box-shadow:0 0 12px rgba(208,57,43,.55)'
+              : mgHit && mgSt === 'blink' ? 'border:1px solid #ff6b5a'
+              : mgHit ? 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e;box-shadow:0 0 9px rgba(233,140,40,.45)'
+              : `background:#2a1513;color:#d48a80;border:1px solid #4a2420${on === undefined ? ';opacity:.45' : ''}`}>MUTE</button>
           ${!isMain && html`<button onClick=${() => this.tog(s.solo)} aria-pressed=${String(solo === 1)} aria-label=${'Solo ' + (nm || s.def)}
             style=${solo === 1 ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : `background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a${solo === undefined ? ';opacity:.45' : ''}`}>SOLO</button>`}
         </div>
-        <div class="dbr">${dbText(v)}</div>
+        ${!SU && html`<div class="dbr">${dbText(v)}</div>`}
         <button class="fader" data-f=${fp} style=${'height:' + FH + 'px'} aria-label=${'Fader ' + dbText(v) + ' dB'}
           onPointerDown=${e => this.faderDown({ path: fp, steps: snd ? STEPS.level : STEPS.fader, tap: () => this.openStrip(s.id), long: s.sends && !snd ? () => this.setState({ sendsWin: { id: s.id } }) : null }, e, T, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
           ${marks.map(m => html`<span class="mk" style=${'top:' + m.top + 'px'}>${m.label}</span><span class="tk" style=${'top:' + m.tick + 'px'}></span>`)}
           <span class="slot"></span>
           ${this.meter(s.mt, T, s)}
           ${v !== undefined && html`<span class="cap" style=${'top:' + Math.round((1 - v) * T) + 'px'}></span>`}
+          ${SU && html`<span class="dbr" data-dbin="1" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${dbText(v)}</span>`}
         </button>
       </div>`; };
     const cells = [];
     for (let j = 0; j < 8; j++) { const s = bank.strips[j]; cells.push(s && !(SO && !s.sends) ? strip(s) : html`<div style="flex:1 1 0;min-width:0"></div>`); }
-    cells.push(SO ? strip(D.strip, true) : strip(L.lr));
-    const c = st.conn, anyS = this.anySolo();
+    const mainCell = SO ? strip(D.strip, true) : strip(L.lr);
+    const c = st.conn, anyS = this.anySolo(), MG = !!st.mgOn, anyMg = [1, 2, 3, 4].some(k => this.val('/config/mute/' + k) === 1), RW = 140 + 6 + 60 + 6 + 60 + 6;
     return html`
       <header class="topbar" style="height:56px;position:relative;overflow:hidden;isolation:isolate;z-index:0">
         <div class="wood" style="width:18px;align-self:stretch"></div>
-        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 14}px;${SO ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
+        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${RW}px;${SO || MG ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
           <div style="display:flex;flex-direction:column;line-height:1;gap:2px;flex:none">
             <span style="font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase">Air Console · ${this.linked() ? c.model : this.mkey() + ' demo'}</span>
             <span style="font-size:25px;font-weight:700;letter-spacing:.05em">LR MIX</span>
@@ -2108,37 +2169,48 @@ class App extends Component {
           ${this.connPill()}
           <div style="flex:1;min-width:0"></div>
           <nav style="display:flex;gap:6px;flex:none">
-            ${anyS && html`<button class="navbtn hot" style="width:84px;background:#3a2f10;border-color:#e8b93a;color:#ffe08a" onClick=${() => this.clearSolo()} aria-label="Clear all solos"><span style="font-size:15px;letter-spacing:.06em">CLEAR</span><span>Solo</span></button>`}
-            ${L.M.rec && html`<button class="navbtn" data-nav="tape" onClick=${() => this.setState({ screen: 'tape' })} aria-label="USB player"><span style="font-size:18px;line-height:22px">▶</span><span>Player</span></button>
-            <button class="navbtn" data-nav="rec" style=${this.val('/-stat/tape/state') === 4 ? 'background:#d0392b;border-color:#ff6b5a;color:#fff6ee' : 'color:#ff8a78'} onClick=${() => this.setState({ screen: 'tape' })} aria-label="USB recorder"><span style="font-size:18px;line-height:22px">●</span><span>Rec</span></button>`}
-            <button class="navbtn" data-nav="mute" onClick=${() => this.setState({ mgPop: true })} aria-label="Mute groups and DCA"
-              style=${[1, 2, 3, 4].some(k => this.val('/config/mute/' + k) === 1) ? 'background:#3a1714;border-color:#d0392b;color:#ffb4a8;box-shadow:0 0 12px rgba(208,57,43,.45)' : ''}>${IC.mute}<span>Mute</span></button>
-            <button class="navbtn" data-nav="routing" onClick=${() => this.setState({ screen: 'routing' })} aria-label="Routing">${IC.route}<span>Routing</span></button>
-            <button class="navbtn" data-nav="fx" onClick=${() => this.setState({ screen: 'fx' })} aria-label="Effects">${IC.fx}<span>FX</span></button>
-            <button class="navbtn" data-nav="automix" onClick=${() => this.setState({ screen: 'automix' })} aria-label="Automix" style=${['X', 'Y'].some(g => this.val('/config/amixenable/' + g) === 1) ? 'border-color:#4fc9b7;color:#9ff0e0' : ''}><span style="font-size:15px;font-weight:900;line-height:22px">X·Y</span><span>Auto</span></button>
-            <button class="navbtn" onClick=${() => this.setState({ screen: 'settings' })}>${IC.gear}<span>הגדרות</span></button>
             ${!NATIVE && html`<button class="navbtn" onClick=${() => this.toggleFullscreen()} aria-label="Toggle full screen">${IC.full}<span>${st.isFs ? 'Exit' : 'Full'}</span></button>`}
+            ${anyS && html`<button class="navbtn hot" style="width:84px;background:#3a2f10;border-color:#e8b93a;color:#ffe08a" onClick=${() => this.clearSolo()} aria-label="Clear all solos"><span style="font-size:15px;letter-spacing:.06em">CLEAR</span><span>Solo</span></button>`}
+            ${this.prBtns()}
+            <button class="navbtn" data-nav="automix" onClick=${() => this.setState({ screen: 'automix' })} aria-label="Automix" style=${['X', 'Y'].some(g => this.val('/config/amixenable/' + g) === 1) ? 'border-color:#4fc9b7;color:#9ff0e0' : ''}><span style="font-size:15px;font-weight:900;line-height:22px">X·Y</span><span>Auto</span></button>
+            <button class="navbtn" data-nav="settings" onClick=${() => this.setState({ screen: 'settings' })}>${IC.gear}<span>הגדרות</span></button>
+            <button class="navbtn" data-nav="fx" onClick=${() => this.setState({ screen: 'fx' })} aria-label="Effects"><span style="font:italic 900 25px/1 'Futura','Avenir Next','Arial Black',sans-serif;background:linear-gradient(180deg,#ffe6b0,#c9a25a 70%,#8a6a3a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))">FX</span></button>
           </nav>
         </div>
-        <div class="sofrow" style=${`position:absolute;left:30px;right:${14 + 140 + 12}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${SO ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
+        <div class="sofrow" style=${`position:absolute;left:30px;right:${RW + 2}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${SO && !MG ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
           ${L.dests.map((d, k) => { const sel = k === st.sof, nm = this.nm(d.strip), cc = this.val(d.strip.color);
-            return html`<button onClick=${() => this.setState({ sof: k })} aria-pressed=${String(sel)}
+            return html`<button data-sofk=${k} onClick=${() => this.setState(sel ? { sofOn: false } : { sof: k })} aria-pressed=${String(sel)} aria-label=${sel ? 'Leave sends on faders' : 'Sends to ' + d.label}
               style=${`flex:none;width:98px;height:44px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:0 9px;text-align:left;position:relative;overflow:hidden;${sel ? `background:${d.col}33;border:1.5px solid ${d.col};box-shadow:0 0 12px ${d.col}88,inset 0 0 10px ${d.col}55` : 'background:#161412;border:1px solid #302b25'}`}>
               <i style=${`position:absolute;left:0;top:0;bottom:0;width:4px;background:${cc === undefined ? d.col : COLORS[cc & 7]}`}></i>
               <span style=${`font-size:10px;font-weight:700;letter-spacing:.14em;color:${d.col}`}>${d.label}</span>
               <span style="font-size:15px;font-weight:700;color:#f1e7d2;max-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm || d.strip.def}</span></button>`; })}
         </div>
-        <button onClick=${() => this.setState(s => ({ sofOn: !s.sofOn, bank: !s.sofOn && !(L.banks[s.bank] || {}).ins ? 0 : s.bank }))} aria-pressed=${String(SO)} aria-label=${SO ? 'Leave sends on faders' : 'Sends on faders'}
+        ${this.mgRow()}
+        <button data-nav="mute" onClick=${() => { const o = !MG; this.setState({ mgOn: o }); if (o) { this.need([1, 2, 3, 4].map(k => '/config/mute/' + k), true); } }} aria-pressed=${String(MG)} aria-label=${MG ? 'Close mute groups' : 'Mute groups'}
+          style=${`position:absolute;top:5px;left:${DW - 14 - 140 - 6 - 60}px;width:60px;height:46px;z-index:4;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-weight:800;font-size:9px;letter-spacing:.08em;transition:box-shadow .3s,background .3s;
+            ${MG ? 'background:radial-gradient(ellipse at 50% 40%,#5a2018,#2a110d 75%);color:#ffd0c8;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(255,107,90,.55)' : anyMg ? 'background:#2a1513;color:#ffb0a8;border:1.5px solid #d0392b;box-shadow:0 0 10px rgba(208,57,43,.5)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:#ff5a4a;border:1.5px solid #c0392b'}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>MUTE</button>
+        <button data-nav="routing" onClick=${() => this.setState({ screen: 'routing' })} aria-label="Routing"
+          style=${`position:absolute;top:5px;left:${DW - 14 - 140 - 6 - 60 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-weight:800;font-size:9px;letter-spacing:.06em;background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a`}>
+          <span style="width:20px;height:20px;display:flex">${IC.route}</span>ROUTING</button>
+        <button data-nav="sends" onClick=${() => this.setState(s => ({ mgOn: false, sofOn: !s.sofOn, bank: !s.sofOn && !(L.banks[s.bank] || {}).ins ? 0 : s.bank }))} aria-pressed=${String(SO)} aria-label=${SO ? 'Leave sends on faders' : 'Sends on faders'}
           style=${`position:absolute;top:5px;left:${DW - 14 - 140}px;width:140px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:.14em;transition:box-shadow .35s,background .35s,color .35s,border-color .35s;
             ${SO ? 'background:radial-gradient(ellipse at 50% 40%,#5a4320,#2a1f10 75%);color:#ffe3ad;border:1.5px solid #f3c27a;box-shadow:0 0 16px rgba(243,194,122,.6),inset 0 0 14px rgba(243,194,122,.45)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)'}`}>${IC.sends}SENDS</button>
       </header>
       <div style="flex:1;min-height:0;display:flex;gap:8px;padding:16px 0 14px">
         <div class="wood" style="width:18px;flex:none;box-shadow:inset -2px 0 4px rgba(0,0,0,.5)"></div>
-        <div style="flex:1;min-width:0;display:flex;gap:6px">${cells}</div>
+        <div style="flex:1;min-width:0;display:flex;gap:6px">
+          <div style="flex:8 1 0;min-width:0;overflow:hidden;display:flex"><div class="bankmove" style="flex:1;min-width:0;display:flex;gap:6px;will-change:transform">${cells}</div></div>
+          ${mainCell}</div>
         <div style=${`width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
           <span style=${`font-size:11px;letter-spacing:.16em;color:${SO ? tcol : '#b8a78a'};text-transform:uppercase;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:${SO ? 700 : 400}`}>${SO ? 'Sends → ' + D.label : 'Layers'}</span>
-          ${L.banks.map((b, n) => !b.strips.length ? null : SO && !b.ins ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${b.col}`}></i>${b.label}</button>`
-            : html`<button class=${'layer' + (n === st.bank ? ' on' : '')} style=${cmp ? 'height:40px;font-size:17px' : ''} onClick=${() => this.setState({ bank: n })}><i style=${`background:${b.col};opacity:${n === st.bank ? 1 : 0.7};box-shadow:${n === st.bank ? '0 0 8px ' + b.col : 'none'}`}></i>${b.label}</button>`)}
+          ${st.prefs.layerGrid ? html`<div class="lgrid" data-lgrid="1">${L.banks.map((b, n) => { if (!b.strips.length) return null; const off = SO && !b.ins, on = n === st.bank && !off, m = /^(\S+) (\d.*)$/.exec(b.label), LB = { Returns: ['Returns', 'AUX · 1–4'], Buses: ['Buses', '1–6'], 'FX · DCA': ['FX · DCA', '1–4'] }[b.label], k1 = LB ? LB[0] : m ? m[1] : '', k2 = LB ? LB[1] : m ? m[2] : b.label;
+              return html`<button class=${'layer' + (on ? ' on' : '')} disabled=${off} data-bank=${n} aria-label=${b.label} onClick=${() => this.goBank(n)}
+                style=${`height:${cmp ? 50 : 62}px;padding:4px 2px;flex-direction:column;justify-content:center;gap:1px;position:relative;overflow:hidden;${off ? 'opacity:.25;cursor:default' : ''}`}>
+                <i style=${`position:absolute;left:8px;right:8px;top:5px;width:auto;height:3px;background:${b.col};opacity:${on ? 1 : 0.7};box-shadow:${on ? '0 0 8px ' + b.col : 'none'}`}></i>
+                <span style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8">${k1}</span><span style=${`font-size:${k2.length > 6 ? 14 : 18}px;font-weight:800;white-space:nowrap`}>${k2}</span></button>`; })}</div>`
+            : L.banks.map((b, n) => !b.strips.length ? null : SO && !b.ins ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${b.col}`}></i>${b.label}</button>`
+            : html`<button class=${'layer' + (n === st.bank ? ' on' : '')} data-bank=${n} style=${cmp ? 'height:40px;font-size:17px' : ''} onClick=${() => this.goBank(n)}><i style=${`background:${b.col};opacity:${n === st.bank ? 1 : 0.7};box-shadow:${n === st.bank ? '0 0 8px ' + b.col : 'none'}`}></i>${b.label}</button>`)}
           <span style=${`font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase;padding:${cmp ? 2 : 6}px 4px 0`}>Mixes</span>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
             ${L.bus.map(b => { const k = L.dests.findIndex(d => d.strip === b), on = SO && st.sof === k, cc = this.val(b.color), cl = fin(cc) && cc & 7 ? COLORS[cc & 7] : '#c9a25a';
@@ -2159,6 +2231,98 @@ class App extends Component {
       ${st.mgPop && this.renderMg(Hd)}
       ${st.panPop && this.renderPanPop(Hd)}
       ${st.liveAsk && this.renderLiveAsk(Hd)}`;
+  }
+  goBank(n) { this.setState({ bank: n }); }
+  /* the layer a swipe moves to: the next one that has strips (and sends, in sends mode) */
+  bankStep(d) { const st = this.state, B = this.L().banks, ok = n => B[n] && B[n].strips.length && !(st.sofOn && !B[n].ins); for (let n = st.bank + d; n >= 0 && n < B.length; n += d) if (ok(n)) return n; return -1; }
+  /* swipe on the name boxes: the strips follow the finger, then slide to the next layer (as in the WING app) */
+  swDown(e) { this.sw = { x: e.clientX, y: e.clientY, on: false, el: this.stage && this.stage.querySelector('.bankmove') }; }
+  swMove(e) {
+    const w = this.sw; if (!w || !w.el) return false; const dx = e.clientX - w.x, dy = e.clientY - w.y, sc = this.dims().s || 1;
+    if (!w.on) { if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.3) return false; w.on = true; capture(e); w.el.style.transition = 'none'; }
+    const nx = this.bankStep(dx < 0 ? 1 : -1) < 0 ? dx / 4 : dx; w.el.style.transform = `translateX(${nx / sc}px)`; w.dx = dx; return true;
+  }
+  swUp(e, cancel) {
+    const w = this.sw; this.sw = null; if (!w || !w.on || !w.el) return;
+    this.swEat = true; setTimeout(() => { this.swEat = false; }, 350);
+    const el = w.el, W = el.offsetWidth + 6, dir = w.dx < 0 ? 1 : -1, n = cancel ? -1 : this.bankStep(dir);
+    if (n < 0 || Math.abs(w.dx) < 70) { el.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; el.style.transform = 'translateX(0)'; return; }
+    el.style.transition = 'transform .2s cubic-bezier(.5,0,.9,.6)'; el.style.transform = `translateX(${-dir * W}px)`;
+    setTimeout(() => { this.goBank(n); requestAnimationFrame(() => { el.style.transition = 'none'; el.style.transform = `translateX(${dir * W}px)`; void el.offsetWidth;
+      el.style.transition = 'transform .3s cubic-bezier(.15,.75,.25,1)'; el.style.transform = 'translateX(0)'; }); }, 190);
+  }
+  /* PLAYER + REC (XR16/XR12): in the top bar, and on the left of the mute-groups row */
+  prBtns() {
+    if (!this.L().M.rec) return null;
+    return html`<button class="navbtn hot" data-nav="tape" onClick=${() => this.setState({ screen: 'tape', mgOn: false })} aria-label="USB player"><span style="font-size:18px;line-height:22px">▶</span><span>Player</span></button>
+      <button class="navbtn hot" data-nav="rec" style=${this.val('/-stat/tape/state') === 4 ? 'background:#3a1412;border-color:#ff3b2f;color:#ffb0a8;box-shadow:0 0 12px rgba(255,59,47,.45)' : 'color:#ff8a78'} onClick=${() => this.setState({ screen: 'tape', mgOn: false })} aria-label="USB recorder"><span style="font-size:18px;line-height:22px">●</span><span>Rec</span></button>`;
+  }
+  /* the mute groups slide in over the top bar (the mixer stays usable under it); DCA opens the full window */
+  mgRow() {
+    const on = !!this.state.mgOn;
+    return html`<div data-mgrow=${on ? '1' : '0'} style=${`position:absolute;left:30px;right:${14 + 140 + 6 + 60 + 4}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:3;
+        background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .45s cubic-bezier(.2,.8,.2,1),opacity .3s;${on ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
+      <div style="display:flex;gap:6px;flex:none;margin-right:6px">${this.prBtns()}</div>
+      ${[1, 2, 3, 4].map(k => { const P = '/config/mute/' + k, v = this.val(P), m = v === 1;
+        return html`<button data-mgk=${k} aria-pressed=${String(m)} aria-label=${'Mute group ' + k + (m ? ' muted' : '')} onClick=${() => this.tog(P)}
+          style=${`flex:1 1 0;min-width:0;height:46px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px;
+            ${m ? 'background:#d0392b;color:#fff6ee;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(208,57,43,.6)' : 'background:#2a1513;color:#e0a59c;border:1px solid #5a2a24'}${v === undefined ? ';opacity:.45' : ''}`}>
+          <span style="font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.85">MUTE ${k}</span>
+          <span style="font-size:14px;font-weight:800;white-space:nowrap">${m ? 'MUTED' : 'GROUP ' + k}</span></button>`; })}
+      <button data-mgdca="1" onClick=${() => this.setState({ mgPop: true })} aria-label="DCA and mute group members"
+        style="flex:none;width:70px;height:46px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(180deg,#2e2924,#1a1714);border:1.5px solid #8a6a3a;color:var(--brass-hi);font-weight:800">
+        <span style="font-size:15px;letter-spacing:.08em">DCA</span><span style="font-size:9px;letter-spacing:.06em;opacity:.8">& MEMBERS</span></button>
+    </div>`;
+  }
+  /* fine gain: a tall fader, a wheel and ▲▼ steps of 0.5 dB; how fast each moves is set in the window (from the WING app) */
+  gfStep(path, k) { const v = this.val(path); if (!fin(v)) { this.toastRO('המיקסר עוד לא דיווח על הערך הזה'); return; } const n = q(v + k / (LAW.gain.n - 1), LAW.gain.n); if (n !== v) { this.set(path, 'f', n); try { navigator.vibrate && navigator.vibrate(5); } catch (_) {} } }
+  renderGainFine(Hd) {
+    const st = this.state, path = st.gainFine.path, s = this.L().byId[st.gainFine.id], v = this.val(path), n = fin(v) ? clamp(v, 0, 1) : 0, g = LAW.gain.of(n);
+    const P = st.prefs, wSp = P.gfWheel ?? 1, fSp = P.gfFader ?? 1, close = () => this.setState({ gainFine: null, gfSet: false });
+    const FH = Hd - 190, T = FH - 40, W = 560, L0 = Math.round((DW - W) / 2), wOff = this.gfRot || 0;
+    const spd = (lab, key, val, opts, unit) => html`<div dir="rtl" style="display:flex;flex-direction:column;gap:6px"><span style=${`${HEB};font-size:16px;font-weight:700;color:#e9dcc2`}>${lab}</span>
+      <div style="display:flex;gap:5px">${opts.map(([x, t]) => html`<button class=${'pill' + (Math.abs(val - x) < 1e-6 ? ' on' : '')} data-gfopt=${key + ':' + x} style=${`flex:1;height:42px;font-size:14px;text-transform:none;letter-spacing:0;${HEB}`} onClick=${() => this.setPref({ [key]: x })}>${t}</button>`)}</div>
+      <span style=${`${HEB};font-size:13px;color:#9b927f`}>${unit}</span></div>`;
+    return html`
+      <button class="scrim" style="z-index:30" aria-label="Close fine gain" onClick=${close}></button>
+      <div class="pop" role="dialog" data-gainfine="1" aria-label="Fine gain" style=${`z-index:31;left:${L0}px;top:40px;width:${W}px;height:${Hd - 80}px;padding:14px 18px;gap:12px;border-color:#6fb8ff`}>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:15px;font-weight:800;letter-spacing:.14em;color:#b8a78a">FINE GAIN</span>
+          <span style="font-family:var(--mono);font-size:13px;color:#cbbd9f">${s ? this.nm(s) || s.def : ''}</span><span style="flex:1"></span>
+          <span style="font-family:var(--mono);font-size:30px;color:#6fb8ff;text-shadow:0 0 12px rgba(95,168,255,.35)">${fin(v) ? (g > 0 ? '+' : '') + g.toFixed(1) + ' dB' : '···'}</span>
+          <button aria-label="Speed settings" data-gfset="1" aria-pressed=${String(!!st.gfSet)} onClick=${() => this.setState({ gfSet: !st.gfSet })} class="small" style=${`width:46px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;${st.gfSet ? 'border-color:#f3c27a;color:#f3c27a' : ''}`}>${IC.gear}</button>
+          <button class="small" style="height:42px;padding:0 14px" onClick=${close}>DONE</button>
+        </div>
+        ${st.gfSet ? html`<div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:4px">
+            ${spd('מהירות הגלגלת', 'gfWheel', wSp, [[0.5, 'איטי'], [1, 'רגיל'], [2, 'מהיר'], [4, 'מהיר מאוד']], 'כמה צעדים של חצי דציבל זז כל חריץ של הגלגלת.')}
+            ${spd('מהירות הפיידר בחלון הזה', 'gfFader', fSp, [[0.15, 'עדין מאוד'], [0.3, 'עדין'], [0.5, 'רגיל'], [1, 'מלא']], 'כמה מהטווח עובר כשגוררים את הפיידר לכל גובהו. איטי יותר = מדויק יותר.')}
+            ${spd('מהירות פיידר הגיין במסך הערוץ', 'gainSpd', P.gainSpd ?? 1, GAINSPD, 'פיידר הגיין במסכי HOME ו־CONFIG. אפשר לשנות גם בהגדרות.')}
+            <span style=${`${HEB};font-size:14px;color:#cbbd9f`} dir="rtl">הגיין של המיקסר זז בצעדים של חצי דציבל, מ־‎−12 עד ‎+60.</span></div>` : html`
+        <div style="flex:1;min-height:0;display:flex;gap:28px;align-items:center;justify-content:center">
+          <button class="fader" data-gff="1" aria-label=${'Gain ' + g.toFixed(1) + ' dB, drag'} style=${`width:120px;height:${FH}px;border-radius:12px;background:#151311;box-shadow:inset 0 0 0 1px #2c2721;cursor:ns-resize`}
+            onPointerDown=${e => { capture(e); if (!fin(this.val(path))) return; this.gfd = { y: e.clientY, n0: n, h: e.currentTarget.getBoundingClientRect().height * T / FH }; }}
+            onPointerMove=${e => { const d = this.gfd; if (!d) return; const nn = q(clamp(d.n0 - (e.clientY - d.y) / d.h * fSp, 0, 1), LAW.gain.n); if (nn !== this.val(path)) this.set(path, 'f', nn); }}
+            onPointerUp=${() => { this.gfd = null; }} onPointerCancel=${() => { this.gfd = null; }}>
+            <span class="slot" style="left:57px;top:22px;bottom:22px"></span>
+            <span style=${`position:absolute;left:57px;width:6px;bottom:22px;height:${Math.round(n * T)}px;border-radius:3px;background:#6fb8ff;opacity:.55`}></span>
+            ${fin(v) && html`<span class="cap" style=${`left:22px;width:76px;height:42px;top:${Math.round((1 - n) * T + 1)}px`}></span>`}
+          </button>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+            <button aria-label="Gain up one step" data-gfstep="1" class="pill" style="width:120px;height:46px;font-size:20px" onClick=${() => this.gfStep(path, 1)}>▲</button>
+            <div role="slider" data-gfwheel="1" aria-label="Gain wheel, drag up or down" aria-valuenow=${g} style=${`position:relative;width:120px;height:${Math.max(160, FH - 120)}px;border-radius:16px;overflow:hidden;cursor:ns-resize;touch-action:none;
+                background:linear-gradient(180deg,#050505 0%,#2a2622 22%,#4a443c 50%,#2a2622 78%,#050505 100%);box-shadow:inset 0 0 0 1px #3a342c,inset 0 0 18px rgba(0,0,0,.8)`}
+              onPointerDown=${e => { capture(e); this.gw = { y: e.clientY, acc: 0, sc: this.dims().s || 1 }; }}
+              onPointerMove=${e => { const d = this.gw; if (!d) return; const dy = (e.clientY - d.y) / d.sc; d.y = e.clientY; d.acc += dy; this.gfRot = ((this.gfRot || 0) + dy) % 24;
+                const notch = 18 / wSp; let k = 0; while (d.acc <= -notch) { d.acc += notch; k++; } while (d.acc >= notch) { d.acc -= notch; k--; }
+                if (k) this.gfStep(path, k); else this.bump(); }}
+              onPointerUp=${() => { this.gw = null; }} onPointerCancel=${() => { this.gw = null; }}>
+              ${Array.from({ length: 13 }, (_, k) => html`<span style=${`position:absolute;left:10px;right:10px;height:3px;border-radius:2px;top:${k * 24 + wOff - 12}px;background:#8a7d66;opacity:.75;box-shadow:0 1px 0 #000`}></span>`)}
+              <span style="position:absolute;left:0;right:0;top:50%;height:2px;background:#6fb8ff;opacity:.6"></span>
+            </div>
+            <button aria-label="Gain down one step" data-gfstep="-1" class="pill" style="width:120px;height:46px;font-size:20px" onClick=${() => this.gfStep(path, -1)}>▼</button>
+          </div>
+        </div>`}
+      </div>`;
   }
   renderLiveAsk(Hd) {
     return html`
@@ -2644,7 +2808,7 @@ class App extends Component {
           <div style="width:58px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px">
             <span style="font-size:11px;font-weight:700;letter-spacing:.14em;color:#b8a78a">GAIN</span>
             <button class="fader" data-f=${ha ? ha + '/gain' : ''} aria-label="Gain" disabled=${!fin(gain)} style=${`width:54px;height:${GH}px;border-radius:8px;background:#151311;box-shadow:inset 0 0 0 1px #2c2721;cursor:ns-resize;opacity:${fin(gain) ? 1 : 0.35}`}
-              onPointerDown=${e => fin(gain) && this.faderDown({ path: ha + '/gain', steps: LAW.gain.n, def: null, cap: 30 }, e, GT, GH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
+              onPointerDown=${e => fin(gain) && this.faderDown({ path: ha + '/gain', steps: LAW.gain.n, def: null, cap: 30, spd: st.prefs.gainSpd || 1, longOpen: () => this.setState({ gainFine: { path: ha + '/gain', id: s.id }, gfSet: false }) }, e, GT, GH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
               <span class="slot" style="left:27px;top:16px;bottom:16px"></span>
               ${fin(gain) && html`<span class="cap" style=${`left:9px;width:40px;height:30px;top:${Math.round((1 - clamp(gain, 0, 1)) * GT + 3)}px`}></span>`}
             </button></div>
@@ -2670,8 +2834,10 @@ class App extends Component {
               <span style="flex:1;min-height:0;display:flex;align-items:center;border-radius:6px;background:#0e0d0b;overflow:hidden">${this.miniGate(s, 224, mH)}</span>
               <span style="font-family:var(--mono);font-size:13px;color:#cbbd9f">RNG ${G.range.toFixed(0)} · A ${G.att.toFixed(0)} · R ${Math.round(G.rel)}</span>`, 'width:240px;flex:none',
               html`${bar('THR', gb + '/thr', LAW.gthr, '#f3c27a')}${bar('MODE', gb + '/mode', null, '#f0a24a', MODES)}`)}
-            ${T.includes('EQ') && tile('EQ', this.val(s.base + '/eq/on') === 0 ? 'Bypassed' : '', onSw(s.base + '/eq/on', 'EQ'), () => this.goTab('EQ'), html`
+            ${T.includes('EQ') ? html`<div style="flex:1;min-width:0;position:relative;display:flex">${tile('EQ', this.val(s.base + '/eq/on') === 0 ? 'Bypassed' : '', onSw(s.base + '/eq/on', 'EQ'), () => this.goTab('EQ'), html`
               <span style="flex:1;min-height:0;display:flex;align-items:center;border-radius:6px;background:#0c1214;overflow:hidden">${this.miniEq(s, C && !G ? 760 : 400, Math.max(60, h1 - 56))}</span>`, 'flex:1')}
+              <button data-eqfullhome="1" aria-label="EQ full screen" onClick=${() => { this.goTab('EQ'); this.setState({ eqFull: true }); }}
+                style="position:absolute;left:10px;top:8px;width:54px;height:40px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:rgba(20,17,13,.9);border:1.5px solid #c9a25a;color:var(--brass-hi)">${IC.full}</button></div>` : ''}
             ${C && tile('COMP', C.exp ? 'Expander' : 'Compressor', onSw(cb + '/on', 'Comp'), () => this.goTab('Comp'), html`
               <span style="flex:1;min-height:0;display:flex;align-items:center;border-radius:6px;background:#0e0d0b;overflow:hidden">
                 <span style="flex:1;min-width:0;align-self:stretch;display:flex;align-items:center">${this.miniComp(s, 212, mH)}</span>${this.grBars(s)}</span>
@@ -2687,6 +2853,13 @@ class App extends Component {
                   <span style="width:42px;flex:none;font-size:9.5px;font-weight:700;letter-spacing:0;white-space:nowrap;color:#8a7d66">${fin(tap) && TAPS[tap] ? TAPS[tap][0].replace('POST EQ', 'P.EQ').replace('PRE EQ', 'PR.EQ') : ''}</span>
                   <span style="width:44px;text-align:right;font-family:var(--mono);font-size:12px;color:#9b927f">${dbText(v)}</span></span>`; })}
               </span>`, 'flex:1')}
+            ${T.includes('Insert') ? (() => { const sp = this.insSel(s), iv = sp ? this.val(sp) : undefined, ion = this.val(s.base + '/insert/on'), n = fin(iv) && iv > 0 ? Math.ceil(iv / 2) : 0, t = n ? this.fxT(n) : -1, K = n ? this.fxK(n) : '', side = n && fxDual(K) ? (iv % 2 ? 'A' : 'B') : '', W = Math.max(120, h2 - 4), TW = W - 26;
+              return html`<button data-tile="INSERT" aria-label="Open insert" onClick=${() => this.goTab('Insert')}
+                style=${`width:${W}px;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 10px;border-radius:10px;border:1px solid ${n && ion === 1 ? FX_COL[FX_FAM(t)] + '99' : '#4a4036'};background:linear-gradient(180deg,#221f1b,#181614);color:var(--ink);cursor:pointer;overflow:hidden`}>
+                <span style="width:100%;display:flex;align-items:center;gap:6px"><span style="flex:1;font-size:15px;font-weight:800;letter-spacing:.14em;color:#f3e6cc;text-align:left">INSERT</span>
+                  <i style=${`width:10px;height:10px;border-radius:50%;background:${n && ion === 1 ? '#62b85c' : '#3a342c'};box-shadow:${n && ion === 1 ? '0 0 8px #62b85c' : 'none'}`}></i></span>
+                ${n && t >= 0 ? html`${this.fxThumb(t, TW, Math.round(TW * 0.46))}<span style="font-size:11.5px;font-weight:700;color:#cbbd9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">FX ${n}${side ? ' ' + side : ''} · ${FX_NAMES[t]}</span>`
+                  : html`<span style="flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;letter-spacing:.16em;color:#6f675a">EMPTY</span>`}</button>`; })() : ''}
             ${tile('CONFIG', '', null, () => this.goTab('Config'), html`
               <span style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:center;justify-content:center">
                 ${s.pan && chip('PAN ' + panText(pan), fin(pan) && Math.abs(pan - 0.5) > 0.004)}
@@ -2753,7 +2926,7 @@ class App extends Component {
           </button>
           <div style="flex:1;min-height:0;display:flex;gap:8px">
             <button class="fader" data-f=${ha ? ha + '/gain' : ''} aria-label="Gain" disabled=${!fin(gain)} style=${`width:84px;height:${GF}px;cursor:ns-resize;opacity:${fin(gain) ? 1 : 0.35}`}
-              onPointerDown=${e => fin(gain) && this.faderDown({ path: ha + '/gain', steps: LAW.gain.n, def: null, cap: 30 }, e, GT, GF)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
+              onPointerDown=${e => fin(gain) && this.faderDown({ path: ha + '/gain', steps: LAW.gain.n, def: null, cap: 30, spd: st.prefs.gainSpd || 1, longOpen: () => this.setState({ gainFine: { path: ha + '/gain', id: s.id }, gfSet: false }) }, e, GT, GF)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
               ${ticks}
               <span class="slot" style="left:41px;top:16px;bottom:16px"></span>
               ${fin(gain) && html`<span class="cap" style=${`left:24px;width:40px;height:30px;top:${Math.round((1 - clamp(gain, 0, 1)) * GT + 3)}px`}></span>`}
@@ -2887,14 +3060,16 @@ class App extends Component {
     const st = this.state, s = this.L().byId[st.sheet], b = s.base, E = this.eqData(s), NB = E.NB, BH = Hd - 52 - 20, mode = NB === 6 ? this.val(b + '/eq/mode') : 0;
     if (NB === 6 && fin(mode) && mode !== 0) return html`${this.chanHeader('EQ', s)}<div dir="rtl" style=${`${HEB};font-size:17px;line-height:1.6;color:#d9cdb3;padding:30px`}>האיקיו של הבאס הזה נמצא במצב גרפי. עריכה של איקיו גרפי תגיע בשלב הבא.</div>${this.chanPops(Hd, s)}`;
     const sel = E.lc ? clamp(st.band, 0, NB) : clamp(st.band || 1, 1, NB);
-    const st0 = this.state.prefs, ER = EQ_R.includes(st0.eqR) ? st0.eqR : 18, GW = 1124, GH = Math.max(150, BH - 118), X = f => Math.log10(f / 20) / 3 * GW, Y = d => GH / 2 - d / ER * GH / 2, Yp = d => clamp(Y(d), 14, GH - 14);
+    const FULL = !!st.eqFull, st0 = this.state.prefs, ER = EQ_R.includes(st0.eqR) ? st0.eqR : 18, GW = FULL ? DW - 28 : 1124, GH = FULL ? Hd - 20 : Math.max(150, BH - 118), X = f => Math.log10(f / 20) / 3 * GW, Y = d => GH / 2 - d / ER * GH / 2, Yp = d => clamp(Y(d), 14, GH - 14);
     this.eqR = ER; const R = this.rtaFor(s), src = this.val('/-stat/rta/source'), pos = this.val('/-stat/rta/pos'), lines = []; for (let g = EQ_STEP[ER]; g < ER; g += EQ_STEP[ER]) lines.push(g, -g);
     /* the curve never leaves the frame: it is cut at the edges */
     let d = ''; for (let i = 0; i <= 160; i++) d += (i ? 'L' : 'M') + (i / 160 * GW).toFixed(1) + ' ' + clamp(Y(this.eqDb(E, 20 * Math.pow(1000, i / 160))), 1.5, GH - 1.5).toFixed(1);
     const bp = `${b}/eq/${sel}`, selT = sel ? this.val(bp + '/type') : 0, noQ = selT === 0 || selT === 1 || selT === 4 || selT === 5, noG = selT === 0 || selT === 5, hp = b + '/preamp';
+    const fullBtn = html`<button data-eqfull=${FULL ? '1' : '0'} aria-label=${FULL ? 'Leave full screen' : 'Full screen graph'} onClick=${() => this.setState({ eqFull: !FULL })}
+      style="width:54px;height:46px;flex:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:rgba(20,17,13,.88);border:1.5px solid #c9a25a;color:var(--brass-hi);box-shadow:0 2px 10px rgba(0,0,0,.6)">${FULL ? IC.unfull : IC.full}</button>`;
     return html`
-      ${this.chanHeader('EQ', s)}
-      <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 14px">
+      ${!FULL && this.chanHeader('EQ', s)}
+      <div style=${`flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 14px`}>
       <div style=${`position:relative;width:${GW}px;height:${GH}px;flex:none`}>
       <svg class="eqg" viewBox=${`0 0 ${GW} ${GH}`} style=${`width:${GW}px;height:${GH}px;display:block;background:#0d0c0b;border:1px solid var(--line);border-radius:8px;touch-action:none;overflow:hidden;opacity:${E.eqOn === 0 ? 0.55 : 1}`}
         onPointerDown=${e => this.eqPtr(e, s)} onPointerMove=${e => this.eqMove(e)} onPointerUp=${e => this.eqEnd(e)} onPointerCancel=${e => this.eqEnd(e)} onWheel=${e => this.eqWheel(e, s)}>
@@ -2922,9 +3097,10 @@ class App extends Component {
         <button class="small" data-rtab="1" aria-pressed=${String(this.state.prefs.rta !== false)} style=${`height:36px;border-color:${this.state.prefs.rta !== false ? '#7fa6b4' : '#3a342c'};${this.state.prefs.rta !== false ? 'color:#cfe0e5' : ''}`} onClick=${() => this.setPref({ rta: this.state.prefs.rta === false })}>${this.state.prefs.rta !== false ? 'RTA ON' : 'RTA OFF'}</button>
         ${this.linked() && this.state.prefs.rta !== false && html`<button class="small" data-rtapos="1" style="height:36px" onClick=${() => this.pick('/-stat/rta/pos', pos === 1 ? 0 : 1)}>${pos === 1 ? 'POST EQ' : pos === 0 ? 'PRE EQ' : 'RTA ···'}</button>`}
         <button class="small" data-eqr=${ER} style="height:36px;font-family:var(--mono);font-size:13px;color:#cbbd9f" onClick=${() => this.setPref({ eqR: EQ_R[(EQ_R.indexOf(ER) + 1) % EQ_R.length] })}>±${ER} dB</button>
+        ${fullBtn}
       </div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap">
+      ${!FULL && html`<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap">
         ${this.tgl('EQ ON', b + '/eq/on')}
         ${E.lc && html`<button class=${'pill' + (sel === 0 ? ' on' : '')} data-bs="0" style="height:44px;width:54px;padding:0;flex:none;border-color:#8fd0e0" onClick=${() => this.setState({ band: 0 })}>LC</button>`}
         ${E.bands.map(B => html`<button class=${'pill' + (B.k === sel ? ' on' : '')} data-bs=${B.k} style=${`height:44px;width:46px;padding:0;flex:none;border-color:${BAND_COL[B.k - 1]}`} onClick=${() => this.setState({ band: B.k })}>${B.k}</button>`)}
@@ -2932,7 +3108,7 @@ class App extends Component {
         ${sel === 0 ? this.tgl('LOW CUT ON', hp + '/hpon', '#8fd0e0') : this.enm(bp + '/type', EQ_TYPES)}
       </div>
       ${sel === 0 ? html`<div style="display:grid;grid-template-columns:1fr 2fr;gap:0 18px">${this.slider('Freq', hp + '/hpf', LAW.hpf)}<span></span></div>`
-        : html`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 18px">${this.slider('Freq', bp + '/f', LAW.eqf)}${this.slider('Gain', bp + '/g', LAW.eqg, noG)}${this.slider('Q', bp + '/q', LAW.eqq, noQ)}</div>`}
+        : html`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 18px">${this.slider('Freq', bp + '/f', LAW.eqf)}${this.slider('Gain', bp + '/g', LAW.eqg, noG)}${this.slider('Q', bp + '/q', LAW.eqq, noQ)}</div>`}`}
       </div>
       ${this.chanPops(Hd, s)}`;
   }
@@ -3074,6 +3250,44 @@ class App extends Component {
     return html`<div data-facts="1" style="display:grid;grid-template-columns:auto 1fr;gap:3px 12px;padding:8px 10px;border-radius:8px;background:#100f0d;border:1px solid #2c2721">
       ${rows.map(([k, val]) => html`<span style="font-size:13px;color:#9b927f">${k}</span><span dir="ltr" style="font-family:var(--mono);font-size:13px;color:#e9dcc2;text-align:right">${String(val)}</span>`)}</div>`;
   }
+  /* settings for how things look – every option shows a tiny drawing of the result (as in the WING app) */
+  renderLooks(sec, h, p) {
+    const P = this.state.prefs, sq = (o, hh) => html`<span style=${`height:${hh}px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`;
+    const opt = (on, title, sub, fn, pv, id) => html`<button data-look=${id} onClick=${fn} aria-pressed=${String(on)} dir="rtl"
+      style=${`flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px;border-radius:10px;cursor:pointer;text-align:center;${HEB};
+      ${on ? 'background:#2a2014;border:1px solid var(--brass);color:var(--brass-hi);box-shadow:inset 0 0 18px rgba(232,163,61,.15)' : 'background:#141210;border:1px solid #2c2721;color:#e9dcc2'}`}>
+      <span style="height:46px;display:flex;align-items:center;justify-content:center">${pv}</span>
+      <span style="font-size:14px;font-weight:700">${title}</span><span style="font-size:11.5px;line-height:1.35;color:#9b927f">${sub}</span></button>`;
+    const ms = stack => html`<span style="width:40px;display:flex;flex-direction:column;gap:2px">
+      <span style=${`display:flex;flex-direction:${stack ? 'column' : 'row'};gap:2px`}><span style=${`flex:1;height:${stack ? 10 : 11}px;border-radius:2px;background:#5a2018;font:800 5.5px/${stack ? 10 : 11}px sans-serif;color:#ffb0a8;text-align:center`}>MUTE</span><span style=${`flex:1;height:${stack ? 10 : 11}px;border-radius:2px;background:#4a3d1a;font:800 5.5px/${stack ? 10 : 11}px sans-serif;color:#ffe08a;text-align:center`}>SOLO</span></span>
+      ${!stack && html`<span style="font:700 7px/1 monospace;color:#cbbd9f;text-align:center">-2.0</span>`}
+      <span style="position:relative;height:${stack ? 20 : 16}px;border-radius:2px;background:#151311"><span style="position:absolute;left:18px;top:2px;bottom:2px;width:3px;background:#2c2721"></span><span style="position:absolute;left:12px;top:5px;width:15px;height:6px;border-radius:2px;background:#d9cdb3"></span>
+        ${stack && html`<span style="position:absolute;left:0;right:0;bottom:0;font:700 6px/1 monospace;color:#cbbd9f;text-align:center">-2.0</span>`}</span></span>`;
+    return html`<div class="sec" data-looks="1" style=${sec}>
+      <span style=${h}>מראה ונוחות</span>
+      <span style=${p + ';font-weight:700'}>כפתורי השכבות במסך הראשי</span>
+      <div style="display:flex;gap:6px">
+        ${opt(!P.layerGrid, 'מלבנים', 'אחד מתחת לשני.', () => this.setPref({ layerGrid: false }), html`<span style="width:50px;display:flex;flex-direction:column;gap:3px">${[1, 0, 0, 0].map(o => sq(o, 7))}</span>`, 'layer-list')}
+        ${opt(!!P.layerGrid, 'זוגות ריבועים', 'שניים בשורה, גדולים יותר.', () => this.setPref({ layerGrid: true }), html`<span style="width:50px;display:grid;grid-template-columns:1fr 1fr;gap:3px">${[1, 0, 0, 0].map(o => sq(o, 14))}</span>`, 'layer-grid')}</div>
+      <span style=${p + ';font-weight:700'}>כפתורי MUTE ו־SOLO במסך הראשי</span>
+      <div style="display:flex;gap:6px">
+        ${opt(!P.soloUnder, 'זה לצד זה', 'המספר מעל הפיידר.', () => this.setPref({ soloUnder: false }), ms(false), 'ms-side')}
+        ${opt(!!P.soloUnder, 'אחד מתחת לשני', 'כפתורים גדולים, המספר בתוך הפיידר.', () => this.setPref({ soloUnder: true }), ms(true), 'ms-stack')}</div>
+      <span style=${p + ';font-weight:700'}>ערוץ בקבוצת מיוט מושתקת</span>
+      <div style="display:flex;gap:6px">
+        ${[['orange', 'כתום עדין', 'ברור, לא צועק.', 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e;box-shadow:0 0 6px rgba(233,140,40,.45)', ''],
+           ['red', 'אדום מלא', 'כמו ערוץ מושתק.', 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a', ''],
+           ['blink', 'מהבהב', 'קשה לפספס.', 'border:1px solid #ff6b5a', 'mgblink']].map(([v, t, d, cs, cl]) =>
+          opt((P.mgShow || 'orange') === v, t, d, () => this.setPref({ mgShow: v }), html`<span class=${cl} style=${`width:46px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font:800 8px/1 sans-serif;letter-spacing:.08em;${cs}`}>MUTE</span>`, 'mg-' + v))}</div>
+      <span style=${p + ';font-weight:700'}>בחירת מקור בראוטינג</span>
+      <div style="display:flex;gap:6px">
+        ${opt(P.routeGrid === false, 'רשימה צפופה', 'כל המקורות בטבלה אחת.', () => this.setPref({ routeGrid: false }), html`<span style="width:50px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px">${[1, 0, 0, 0, 0, 0, 0, 0].map(o => sq(o, 6))}</span>`, 'route-list')}
+        ${opt(P.routeGrid !== false, 'ריבועים בקבוצות', 'כותרת לכל קבוצה, ריבועים גדולים.', () => this.setPref({ routeGrid: true }), html`<span style="width:50px;display:flex;flex-direction:column;gap:2px"><span style="height:4px;width:60%;background:#7aa7e0;border-radius:2px"></span><span style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px">${[1, 0, 0].map(o => sq(o, 12))}</span><span style="height:4px;width:60%;background:#c9a25a;border-radius:2px"></span></span>`, 'route-grid')}</div>
+      <span style=${p + ';font-weight:700'}>מהירות גרירת פיידר הגיין (HOME ו־CONFIG)</span>
+      <div style="display:flex;gap:4px">${GAINSPD.map(([v, t]) => html`<button class=${'pill' + ((P.gainSpd ?? 1) === v ? ' on' : '')} data-gainspd=${v} style=${`flex:1;height:40px;padding:0 4px;font-size:12.5px;letter-spacing:0;text-transform:none;${HEB}`} onClick=${() => this.setPref({ gainSpd: v })}>${t}</button>`)}</div>
+      <span style=${p + ';font-size:12.5px'}>לחיצה ארוכה על פיידר הגיין פותחת חלון גיין עדין עם גלגלת.</span>
+    </div>`;
+  }
   renderSettings(Hd) {
     const st = this.state, c = st.conn, d = st.dump, sec = 'flex:1;min-width:0;gap:10px;overflow-y:auto;' + HEB, h = 'font-size:18px;font-weight:700;color:var(--brass-hi)', p = 'font-size:14.5px;line-height:1.55;color:#d9cdb3';
     return html`
@@ -3084,6 +3298,7 @@ class App extends Component {
         ${this.connPill()}
       </header>
       <div style="flex:1;min-height:0;display:flex;gap:10px;padding:12px 26px" dir="rtl">
+        ${this.renderLooks(sec, h, p)}
         <div class="sec" style=${sec}>
           <span style=${h}>המיקסר</span>
           <span style=${p}>${this.linked() ? html`מחובר: <b dir="ltr">${c.model}</b> · <b dir="ltr">${c.name || '—'}</b> · <span dir="ltr">${c.ip}</span>` : 'לא מחובר. הדגם מזוהה לבד בחיבור, והמיקסר האחרון נזכר לפעם הבאה.'}</span>
@@ -3107,9 +3322,6 @@ class App extends Component {
           <span style=${h + ';margin-top:4px'}>צד כפתור החזרה</span>
           <span style=${p}>בכל המסכים: באיזה צד כפתור החזרה למיקסר, ובמסכי הערוץ גם החיצים לערוץ הבא.</span>
           <div style="display:flex;gap:6px">${[[false, 'חזרה מימין, חיצים משמאל'], [true, 'חזרה משמאל, חיצים מימין']].map(([sw, t]) => html`<button class=${'pill' + (!!st.prefs.navSwap === sw ? ' on' : '')} data-pref=${'nav' + sw} style=${`flex:1;height:48px;padding:0 6px;font-size:13px;letter-spacing:0;text-transform:none;${HEB}`} onClick=${() => this.setPref({ navSwap: sw })}>${t}</button>`)}</div>
-          <span style=${h + ';margin-top:4px'}>כפתור סולו במסך הראשי</span>
-          <span style=${p}>ליד המיוט (חוסך גובה לפיידר) או מתחת לכל מיוט (כפתורים רחבים יותר, קל ללחוץ).</span>
-          <div style="display:flex;gap:6px">${[[false, 'ליד המיוט'], [true, 'מתחת למיוט']].map(([v, t]) => html`<button class=${'pill' + (!!st.prefs.soloUnder === v ? ' on' : '')} data-pref=${'solo' + v} style=${`flex:1;height:44px;padding:0 6px;font-size:13px;letter-spacing:0;text-transform:none;${HEB}`} onClick=${() => this.setPref({ soloUnder: v })}>${t}</button>`)}</div>
           <span style=${h + ';margin-top:4px'}>כניסה לערוץ מהמיקסר</span>
           <span style=${p}>לאיזה מסך להגיע כשלוחצים על שם הערוץ במסך הראשי.</span>
           <div style="display:flex;gap:6px" dir="ltr">${[['home', 'HOME'], ['eq', 'EQ'], ['config', 'CONFIG']].map(([k, t]) => html`<button class=${'pill' + (st.prefs.enter === k ? ' on' : '')} data-pref=${'enter' + k} style="flex:1" onClick=${() => this.setPref({ enter: k })}>${t}</button>`)}</div>
@@ -3137,6 +3349,7 @@ class App extends Component {
       <div ref=${el => { if (el) this.stage = el; }} style="position:absolute;inset:0">
         <div class="console" style=${`left:${offX}px;height:${Hd}px;transform:scale(${s})`}>
           ${st.screen === 'settings' ? this.renderSettings(Hd) : st.screen === 'home' ? this.renderHome(Hd) : st.screen === 'config' ? this.renderConfig(Hd) : st.screen === 'eq' ? this.renderEq(Hd) : st.screen === 'gate' ? this.renderGate(Hd) : st.screen === 'comp' ? this.renderComp(Hd) : st.screen === 'sends' ? this.renderSendsTab(Hd) : st.screen === 'routing' ? this.renderRouting(Hd) : st.screen === 'fx' ? this.renderFx(Hd) : st.screen === 'insert' ? this.renderInsert(Hd) : st.screen === 'automix' ? this.renderAutomix(Hd) : st.screen === 'tape' ? this.renderTape(Hd) : this.renderMain(Hd)}
+          ${st.gainFine && this.renderGainFine(Hd)}
         </div>
         ${!st.started && html`
           <div class="overlay" dir="rtl">
