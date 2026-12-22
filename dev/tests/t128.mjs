@@ -1,0 +1,21 @@
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1180, height: 640 } }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('http://127.0.0.1:8765/index.html'); await p.waitForTimeout(900);
+await p.evaluate(() => { __wingNative([{ type: 'osc', address: '/ch/1/fdr', args: [0, 0.7, -5] }, { type: 'nativeOpen' }]); setInterval(() => __wingNative([{ type: 'osc', address: '/ch/2/mute', args: ['0', 0, 0] }]), 1000); });
+// the desk reports DCA 1: fader -5 dB, not muted, named VOX, colour 3
+const ids = await p.evaluate(() => { const G = {}; for (const k of ['fdr', 'mute', 'name', 'col', '$solo']) G[k] = __app.constructor && 0; return 0; });
+await p.evaluate(() => __wingNative([['/dca/1/fdr', { v: -5 }], ['/dca/1/mute', { v: 0 }], ['/dca/1/name', { s: 'VOX' }], ['/dca/1/col', { v: 3 }], ['/dca/1/$solo', { v: 0 }]].map(([path, x]) => ({ type: 'nat', id: __wm.GID[path], ...x }))));
+await p.waitForTimeout(200);
+const gidOk = await p.evaluate(() => !!window.__GID);
+if (!gidOk) await p.evaluate(src => 0);
+await p.evaluate(() => __app.setLive(true)); await p.waitForTimeout(1800);
+await p.evaluate(() => { calls.length = 0; __app.setPref({ layerGrid: true, showIcons: true }); __app.goBank(10); }); await p.waitForTimeout(1500);
+console.log('dca bank shown', await p.evaluate(() => [__app.state.monv['/dca/1/fdr'], __app.state.monv['/dca/1/name']]), 'sends', JSON.stringify(await p.evaluate(() => calls.filter(c => c[0] === 'setNative'))));
+await p.evaluate(() => { __app.setState({ screen: 'dca', dcaK: 0 }); }); await p.waitForTimeout(900); await p.evaluate(() => __app.setState({ screen: 'main' })); await p.waitForTimeout(900);
+console.log('dca home walk sends', JSON.stringify(await p.evaluate(() => calls.filter(c => c[0] === 'setNative'))));
+await p.click('button[aria-label="Mute DCA 1"]'); await p.waitForTimeout(800);
+console.log('tap mute', JSON.stringify(await p.evaluate(() => calls.filter(c => c[0] === 'setNative'))));
+await p.evaluate(() => { calls.length = 0; }); await p.waitForTimeout(1600);
+const f = await p.$('button[aria-label^="DCA 1 fader"]'); const r = await f.boundingBox(); const c = await (await f.$('.cap')).boundingBox();
+await p.mouse.move(r.x + r.width / 2, c.y + c.height / 2); await p.mouse.down(); for (let s = 1; s <= 6; s++) await p.mouse.move(r.x + r.width / 2, c.y + c.height / 2 - s * 8); await p.mouse.up(); await p.waitForTimeout(800);
+console.log('drag', JSON.stringify(await p.evaluate(() => calls.filter(c => c[0] === 'setNative').slice(-2))), errs); await b.close();

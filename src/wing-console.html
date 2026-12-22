@@ -573,6 +573,9 @@ const WREV = new Map();
 WIDS.forEach((id, k) => { if (id) WREV.set(id, [Math.floor(k / WN), WS[k % WN]]); });
 /* mute groups (not in the generated table): ids from the desk's own parameter map */
 Object.assign(WMAP.G, {"/mgrp/1/name":"4496tv","/mgrp/1/mute":"r1jf9s","/mgrp/2/name":"1khvlrg","/mgrp/2/mute":"1yihvrb","/mgrp/3/name":"1jvhrah","/mgrp/3/mute":"1vgjy6y","/mgrp/4/name":"tnwe9u","/mgrp/4/mute":"jt0hxs","/mgrp/5/name":"1nqwow8","/mgrp/5/mute":"u36yk4","/mgrp/6/name":"1bfo7i","/mgrp/6/mute":"5jelwx","/mgrp/7/name":"vvmany","/mgrp/7/mute":"frftf9","/mgrp/8/name":"1pk6e84","/mgrp/8/mute":"yrrmkb"});
+/* DCA 1-16: fader, mute, solo, name, colour (ids from the desk's parameter table) */
+Object.assign(WMAP.G, {"/dca/1/name":"i2gnu9","/dca/1/col":"1n8xcqr","/dca/1/mute":"9w743v","/dca/1/fdr":"hl5w9b","/dca/1/$solo":"1n021ii","/dca/2/name":"x9xfrc","/dca/2/col":"1u9ojqh","/dca/2/mute":"1z13fzd","/dca/2/fdr":"czao95","/dca/2/$solo":"14j91l4","/dca/3/name":"17lxxwq","/dca/3/col":"bmiz53","/dca/3/mute":"f04mkf","/dca/3/fdr":"12kswyr","/dca/3/$solo":"109b2li","/dca/4/name":"198jzr0","/dca/4/col":"1xmwft9","/dca/4/mute":"8k424t","/dca/4/fdr":"ipydpp","/dca/4/$solo":"1nr9uz8","/dca/5/name":"t74j2m","/dca/5/col":"1nngtq3","/dca/5/mute":"cgkzcz","/dca/5/fdr":"jbp2mf","/dca/5/$solo":"15mvate","/dca/6/name":"18pvqc0","/dca/6/col":"1vd6vpd","/dca/6/mute":"2h8o1t","/dca/6/fdr":"961yyp","/dca/6/$solo":"111i868","/dca/7/name":"1aq81f6","/dca/7/col":"loa73","/dca/7/mute":"huoj3r","/dca/7/fdr":"5nvi7v","/dca/7/$solo":"1p6hy5a","/dca/8/name":"umuaro","/dca/8/col":"1q0lrfp","/dca/8/mute":"anppet","/dca/8/fdr":"em1z7p","/dca/8/$solo":"1klmfws","/dca/9/name":"w9gdxy","/dca/9/col":"1tx2qvn","/dca/9/mute":"odxvf","/dca/9/fdr":"a071rz","/dca/9/$solo":"17bc796","/dca/10/name":"1ooxcry","/dca/10/col":"monu0","/dca/10/mute":"1z9siv","/dca/10/fdr":"onfg4w","/dca/10/$solo":"1xl4ha9","/dca/11/name":"c0aa5b","/dca/11/col":"1fy2wpt","/dca/11/mute":"sby31","/dca/11/fdr":"84xett","/dca/11/$solo":"c21m07","/dca/12/name":"1g6huqw","/dca/12/col":"1f9zmza","/dca/12/mute":"u7ttfx","/dca/12/fdr":"7gnc4k","/dca/12/$solo":"179vzqf","/dca/13/name":"3p29ht","/dca/13/col":"1ldkoos","/dca/13/mute":"1dggxqz","/dca/13/fdr":"cc3q7g","/dca/13/$solo":"1lkhmf1","/dca/14/name":"a54cju","/dca/14/col":"1kmdhbl","/dca/14/mute":"rlrahq","/dca/14/fdr":"1wdviz","/dca/14/$solo":"ueuzz4","/dca/15/name":"4iwydn","/dca/15/col":"1bbkeyi","/dca/15/mute":"13f49ep","/dca/15/fdr":"1uvit0u","/dca/15/$solo":"o033n7","/dca/16/name":"5pqoha","/dca/16/col":"13c97en","/dca/16/mute":"21amjo","/dca/16/fdr":"1lbq48g","/dca/16/$solo":"sqhn3q"});
+for (let k = 1; k <= 16; k++) { const P = `/dca/${k}/`; WMAP.GM[P + 'fdr'] = { t: 'fdr', u: 'dB', l: 'FADER' }; WMAP.GM[P + 'mute'] = { t: 'int', a: 0, b: 1, l: 'MUTE' }; WMAP.GM[P + '$solo'] = { t: 'int', a: 0, b: 1, l: 'SOLO' }; WMAP.GM[P + 'name'] = { t: 'str', l: 'NAME' }; WMAP.GM[P + 'col'] = { t: 'int', a: 1, b: 12, l: 'COLOR' }; }
 for (let k = 1; k <= 8; k++) { WMAP.GM[`/mgrp/${k}/mute`] = { t: 'int', a: 0, b: 1, l: 'MUTE' }; WMAP.GM[`/mgrp/${k}/name`] = { t: 'str', l: 'NAME' }; }
 const GID = {}; for (const p in WMAP.G) { const id = parseInt(WMAP.G[p], 36) | 0; GID[p] = id; WREV.set(id, [-1, p]); }
 /* ids and definitions the desk reports itself (newer firmware can have more slots and models than the table) */
@@ -734,7 +737,7 @@ const stripAddr = s => s === 48 ? '/main/1' : s >= 73 ? '/main/' + (s - 71) : s 
 const OUTG = [{ id: 'LCL', name: 'Local outs', short: 'LCL', n: 8 }, { id: 'AUX', name: 'Aux outs', short: 'AUX', n: 8 }, { id: 'A', name: 'AES50 A', short: 'A', n: 48 },
   { id: 'B', name: 'AES50 B', short: 'B', n: 48 }, { id: 'C', name: 'AES50 C', short: 'C', n: 48 }, { id: 'SC', name: 'StageConnect', short: 'SC', n: 32 },
   { id: 'USB', name: 'USB audio', short: 'USB', n: 48 }, { id: 'CRD', name: 'Card', short: 'CRD', n: 64 }, { id: 'MOD', name: 'Module · Dante', short: 'MOD', n: 64 }, { id: 'AES', name: 'AES/EBU', short: 'AES', n: 2 }];
-const bankIdx = (b, j) => b < 6 ? b * 8 + j : b < 8 ? 49 + (b - 6) * 8 + j : b === 8 ? 65 + j : j === 0 ? 48 : j < 4 ? 72 + j : -2;
+const bankIdx = (b, j) => b < 6 ? b * 8 + j : b < 8 ? 49 + (b - 6) * 8 + j : b === 8 ? 65 + j : b === 9 ? (j === 0 ? 48 : j < 4 ? 72 + j : -2) : -3;   /* -3: a DCA bank (10, 11) */
 
 class App extends Component {
   constructor() {
@@ -793,12 +796,13 @@ class App extends Component {
     if (st.sofOn && !ps.sofOn) setTimeout(() => { const r = document.querySelector('.sofrow'), b = r && r.children[st.sof]; if (b) r.scrollLeft = Math.max(0, b.offsetLeft - 140); }, 30);
     if (st.eqCh !== ps.eqCh || st.eq.bands.length !== EQ_IDS(st.eqCh).length) { const nb = this.eqBands(st.eqCh, st.eq.bands); if (nb !== st.eq.bands) this.setState(s0 => ({ eq: { ...s0.eq, bands: this.eqBands(s0.eqCh, s0.eq.bands), sel: Math.min(s0.eq.sel, EQ_IDS(s0.eqCh).length - 1) } })); }
     if (this.isLinked()) {
-      const chOpen = !['main', 'rec', 'routing', 'bus', 'settings', 'mon', 'fx', 'osc', 'lib'].includes(st.screen);
+      const chOpen = !['main', 'rec', 'routing', 'bus', 'settings', 'mon', 'fx', 'osc', 'lib', 'dca'].includes(st.screen);
       if (chOpen && (st.eqCh !== ps.eqCh || ps.screen === 'main' || ps.screen === 'rec')) {
         this.reqStrip(st.eqCh, 'all'); this.reqSrcIo(st.eqCh); this.reqSlotDefs(st.eqCh);
         if (this.sliceCh !== st.eqCh) setTimeout(() => this.setState(s2 => this.injectAll(s2, [s2.eqCh, -1])), 0);
       }
       if (st.sendPop && (!ps.sendPop || ps.sendPop.i !== st.sendPop.i)) this.reqStrip(st.sendPop.i, 'all');
+      if ((st.bank >= 10 && st.bank !== ps.bank) || (st.screen === 'dca' && ps.screen !== 'dca')) { this.reqG(['/dca/']); if (st.screen === 'dca') this.reqIds(Array.from({ length: 76 }, (_, s0) => wid(s0, 'tags')).filter(Boolean)); }
       if (st.sofOn && (!ps.sofOn || ps.sof !== st.sof || ps.bank !== st.bank)) {
         const k = st.sof, key = k < 16 ? `send/${k + 1}/` : `send/MX${k - 15}/`, ids = [];
         for (let j = 0; j < 8; j++) { const s0 = bankIdx(st.bank, j); if (s0 >= 0) ids.push(wid(s0, key + 'lvl'), wid(s0, key + 'on')); }
@@ -971,6 +975,7 @@ class App extends Component {
     const n = this.pollN = (this.pollN || 0) + 1, q = [];
     if (n % 45 === 1 && !this.natOpen) q.push('/*S');
     /* every 4 s: name, colour and icon of the strips on screen again, so a change made elsewhere (or an answer lost on the way) shows soon */
+    if (this.natOpen && n % 20 === 12 && ((st.screen === 'main' && st.bank >= 10) || st.screen === 'dca')) this.reqG(['/dca/']);
     if (this.natOpen && n % 20 === 7 && (st.screen === 'main' || st.sendPop)) {
       const S = new Set([st.prefs.mainStrip ?? 48]); for (let j = 0; j < 8; j++) { const s0 = bankIdx(st.bank, j); if (s0 >= 0) S.add(s0); } if (st.sendPop) S.add(st.sendPop.i);
       this.reqIds([...S].flatMap(s0 => ['name', 'col', 'icon'].map(k => wid(s0, k))));
@@ -1493,7 +1498,7 @@ class App extends Component {
       const k = m[1] + '/' + m[2], cur = outs[k] || { grp: 'OFF', n: 1 }; outs[k] = m[3] === 'grp' ? { ...cur, grp: String(g[p]) } : { ...cur, n: +g[p] || 1 }; }
     o.outs = outs;
     const mv = { ...(st.monv || {}) }; let mc = false;
-    for (const p in this.gx) if (/^\/(mgrp|cfg\/mon|\$ctl\/cfg\/lights|\$syscfg|cards|fx|io\/in\/OSC|\$stat|\$globals|\$ctl\/\$globals|\$ctl\/lib)\//.test(p)) { mv[p] = this.gx[p]; mc = true; }
+    for (const p in this.gx) if (/^\/(mgrp|dca|cfg\/mon|\$ctl\/cfg\/lights|\$syscfg|cards|fx|io\/in\/OSC|\$stat|\$globals|\$ctl\/\$globals|\$ctl\/lib)\//.test(p)) { mv[p] = this.gx[p]; mc = true; }
     if (mc) o.monv = mv;
     return o;
   }
@@ -1759,7 +1764,7 @@ class App extends Component {
     const lpEnd = () => clearTimeout(this.lpT);
     const strip = (i, c0, j, isMain, tgt) => { const snd = SO && !tgt && i >= 0, c = snd ? { ...c0, v: c0.sends[SK] || 0, mute: (c0.sendOn || [])[SK] === false, pan: SK < 16 ? ((c0.sendPan || [])[SK] || 0) : 0 } : c0;
       /* muted by a mute group this strip belongs to (the desk mutes it; the strip's own MUTE stays off) */
-      let mgHit = false; if (i >= 0 && i < 48) { try { const cf0 = this.cfgOf(i), mv = st.monv || {}; mgHit = !!(cf0 && cf0.mg && cf0.mg.some((on, k) => on && +mv[`/mgrp/${k + 1}/mute`] === 1)); } catch (_) {} }
+      let mgHit = false; if (i >= 0 && i < 48) { try { const cf0 = this.grpOf(i), mv = st.monv || {}; mgHit = !!(cf0 && ((cf0.mg && cf0.mg.some((on, k) => on && +mv[`/mgrp/${k + 1}/mute`] === 1)) || (cf0.dca && cf0.dca.some((on, k) => on && +mv[`/dca/${k + 1}/mute`] === 1)))); } catch (_) {} }
       const mgSt = st.prefs.mgShow || 'orange';
       return html`
       <div class="strip" style=${tgt ? `margin-left:8px;border-color:${tcol};box-shadow:0 0 14px ${tcol}55` : isMain ? 'margin-left:8px;border-color:#6a5232' : ''}>
@@ -1797,12 +1802,13 @@ class App extends Component {
       </div>`; };
     const strips = [];
     for (let j = 0; j < 8; j++) { const s0 = bankIdx(b, j);
-      strips.push(s0 === -2 || (SO && (SK < 16 ? s0 === 48 || s0 >= 65 || s0 === TI : s0 >= 65 && s0 <= 72)) ? html`<div style="flex:1 1 0;min-width:0"></div>` : s0 === 48 ? (SO ? strip(48, { ...st.chans[48], color: '#d9b56a' }, j, false) : strip(-1, { ...st.main, name: st.chans[48].name, color: '#d9b56a' }, j, false)) : strip(s0, st.chans[s0], j, false)); }
+      strips.push(s0 < -1 || (SO && (SK < 16 ? s0 === 48 || s0 >= 65 || s0 === TI : s0 >= 65 && s0 <= 72)) ? html`<div style="flex:1 1 0;min-width:0"></div>` : s0 === 48 ? (SO ? strip(48, { ...st.chans[48], color: '#d9b56a' }, j, false) : strip(-1, { ...st.main, name: st.chans[48].name, color: '#d9b56a' }, j, false)) : strip(s0, st.chans[s0], j, false)); }
+    if (b >= 10) for (let j = 0; j < 8; j++) strips[j] = this.dcaStrip((b - 10) * 8 + j, { FH, T, marks, MSS, SI });
     const bankStrips = strips.splice(0, 8);
     strips.push(SO ? strip(TI, { ...st.chans[TI], name: this.busLabel(SK) }, 8, true, true) : MS === 48 ? strip(-1, st.main, 8, true) : strip(MS, st.chans[MS], 8, true));
-    const banks = ['Ch 1–8','Ch 9–16','Ch 17–24','Ch 25–32','Ch 33–40','Aux 1–8','Bus 1–8','Bus 9–16','Matrix 1–8','Main 1–4'];
+    const banks = ['Ch 1–8','Ch 9–16','Ch 17–24','Ch 25–32','Ch 33–40','Aux 1–8','Bus 1–8','Bus 9–16','Matrix 1–8','Main 1–4','DCA 1–8','DCA 9–16'];
     /* a colour per kind of strip on the layer buttons */
-    const bankCol = n => n < 5 ? '#7aa7e0' : n === 5 ? '#a993d9' : n < 8 ? '#c9a25a' : n === 8 ? '#4fc9b7' : '#e0513f';
+    const bankCol = n => n < 5 ? '#7aa7e0' : n === 5 ? '#a993d9' : n < 8 ? '#c9a25a' : n === 8 ? '#4fc9b7' : n === 9 ? '#e0513f' : '#e8e0cf';
 
     return html`
       <header class="topbar" style="height:56px;position:relative;overflow:hidden;isolation:isolate;z-index:0">
@@ -1837,12 +1843,12 @@ class App extends Component {
           ${strips}</div>
         <div style=${`width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
           <span style=${`font-size:11px;letter-spacing:.16em;color:${SO ? tcol : '#b8a78a'};text-transform:uppercase;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:${SO ? 700 : 400}`}>${SO ? 'Sends → ' + this.busLabel(SK) : 'Layers'}</span>
-          ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 7 : n === 8), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
+          ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 7 : n === 8 || n > 9), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
             return html`<button class=${'layer' + (on ? ' on' : '')} disabled=${off} aria-label=${l} onClick=${() => this.goBank(n)}
               style=${`height:auto;padding:4px 2px;flex-direction:column;justify-content:center;gap:2px;position:relative;overflow:hidden;${off ? 'opacity:.25;cursor:default' : ''}`}>
               <i style=${`position:absolute;left:8px;right:8px;top:5px;width:auto;height:3px;background:${bankCol(n)};opacity:${on ? 1 : 0.7};box-shadow:${on ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>
               <span style="font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8">${k1}</span><span style="font-size:19px;font-weight:800">${k2}</span></button>`; })}</div>` :
-          banks.map((l, n) => SO && (SK < 16 ? n > 7 : n === 8) ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
+          banks.map((l, n) => SO && (SK < 16 ? n > 7 : n === 8 || n > 9) ? html`<button class="layer" disabled style="opacity:.25;cursor:default;flex:1 1 0;min-height:0;height:auto"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} style="flex:1 1 0;min-height:0;height:auto" onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
         </div>
         <div class="wood" style="width:18px;flex:none;box-shadow:inset 2px 0 4px rgba(0,0,0,.5)"></div>
       </div>
@@ -1867,8 +1873,8 @@ class App extends Component {
   goBank(n) { this.setState({ bank: n, lv: Array.from({ length: 9 }, () => [0, 0]), pk: Array.from({ length: 9 }, () => [0, 0]) }); }
   /* the layer a swipe moves to: the next one that is usable in the current mode */
   bankStep(d) {
-    const st = this.state, ok = n => !(st.sofOn && (st.sof < 16 ? n > 7 : n === 8));
-    for (let n = st.bank + d; n >= 0 && n <= 9; n += d) if (ok(n)) return n;
+    const st = this.state, ok = n => !(st.sofOn && (st.sof < 16 ? n > 7 : n === 8 || n > 9));
+    for (let n = st.bank + d; n >= 0 && n <= 11; n += d) if (ok(n)) return n;
     return -1;
   }
   /* swipe pager: cfg = { sel, step(d) -> next page or -1, go(n) } (main layers, sends window banks) */
@@ -1931,6 +1937,81 @@ class App extends Component {
               onClick=${() => { if (this.plLong) { this.plLong = false; return; } this.setState({ screen: 'rec', recView: 'play', recAnim: false }); }}>${IC.player}<span>Player</span></button>
            <button class="navbtn hot" aria-label="Recorder" onClick=${() => this.setState({ screen: 'rec', recView: 'rec', recAnim: false })} style=${this.state.rec && this.state.rec.state === 'REC' ? 'background:#3a1412;border-color:#ff3b2f;color:#ffb0a8;box-shadow:0 0 12px rgba(255,59,47,.45)' : ''}>
             <span style=${`width:20px;height:20px;border-radius:50%;background:${this.state.rec && this.state.rec.state === 'REC' ? '#ff3b2f' : '#8a2a22'};box-shadow:${this.state.rec && this.state.rec.state === 'REC' ? '0 0 10px #ff3b2f' : 'none'}`}></span><span>Rec</span></button>`;
+  }
+  /* ---------- DCA ---------- */
+  dcaV(k) { const mv = this.state.monv || {}, P = `/dca/${k + 1}/`, db = mv[P + 'fdr'], c = +mv[P + 'col'];
+    return { P, v: db === undefined ? undefined : posOf(+db), mute: +mv[P + 'mute'] === 1, solo: +mv[P + '$solo'] === 1, name: String(mv[P + 'name'] ?? '').trim(), color: c >= 1 && c <= 12 ? WING_COLORS[c - 1] : '#8a8170' }; }
+  /* DCA / mute-group membership of a strip: connected = only what the desk reported (its tags), demo = the app's own */
+  grpOf(i) { if (this.isLinked()) { const m = this.mx && this.mx[i]; if (!m || !('tags' in m)) return null; const st = this.state.cfg[i]; return st && st.dca ? st : parseTags(m.tags); } try { return this.cfgOf(i); } catch (_) { return null; } }
+  dcaMembers(k) { const o = []; for (let i = 0; i < 76; i++) { if (i === 48) continue; const cf = this.grpOf(i); if (cf && cf.dca && cf.dca[k]) o.push(i); } return o; }
+  dcaOpen(k) { this.eatClicks(); this.setState({ screen: 'dca', dcaK: k }); }
+  /* the DCA fader: on the knob = drag (double tap = 0 dB); beside it = tap opens the DCA, move = fine drag with the wheel */
+  dcaDown(k, e, T, FH) {
+    capture(e); const d = this.dcaV(k); if (d.v === undefined) { this.dd = { k, dead: true, y: e.clientY }; return; }
+    const r = e.currentTarget.getBoundingClientRect(), yy = (e.clientY - r.top) * FH / r.height, capTop = (1 - d.v) * T, onCap = yy >= capTop - 30 && yy <= capTop + 74;
+    if (onCap && this.dbl('dca' + k)) { this.monSet(d.P + 'fdr', 0); this.dd = null; return; }
+    this.dd = { k, y: e.clientY, start: d.v, px: r.height * T / FH, moved: false, fine: !onCap && this.fineSpd() > 0, tap: !onCap };
+  }
+  dcaMove(e) { const f = this.dd; if (!f || f.dead) return; const dy = e.clientY - f.y;
+    if (!f.moved) { if (Math.abs(dy) <= 4) return; f.moved = true; if (f.fine) { f.y = e.clientY; this.setState({ fw: { k: 'dca' + f.k, rot: 0 } }); return; } }
+    if (f.fine) this.setState({ fw: { k: 'dca' + f.k, rot: dy } });
+    const nv = clamp(f.start - dy / f.px * (f.fine ? this.fineSpd() : 1), 0, 1); this.monSet(`/dca/${f.k + 1}/fdr`, fdrDb(nv)); }
+  dcaUp() { const f = this.dd; this.dd = null; this.fwEnd(); if (f && f.tap && !f.moved) this.dcaOpen(f.k); }
+  dcaStrip(k, o) {
+    const st = this.state, d = this.dcaV(k), { FH, T, marks, MSS, SI } = o, nm = d.name || 'DCA ' + (k + 1), v = d.v ?? 0, mem = this.dcaMembers(k).length;
+    return html`
+      <div class="strip">
+        <button class="cname" style=${'background:' + d.color + (SI ? ';height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 4px 3px' : '')} aria-label=${'Open DCA ' + (k + 1) + ' ' + nm}
+          onPointerDown=${e => { if (SI) this.swDown(e); }} onPointerMove=${e => this.swMove(e)} onPointerUp=${e => this.swUp(e)} onPointerCancel=${e => this.swUp(e, true)}
+          onClick=${() => { if (this.swEat) { this.swEat = false; return; } this.dcaOpen(k); }}>
+          ${SI && html`<span style="font-size:11px;font-weight:900;letter-spacing:.16em;color:#121110;opacity:.75">DCA ${k + 1}</span>`}<span>${nm}</span></button>
+        <div class="panmini" style="display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;letter-spacing:.1em;color:#9b927f">${mem ? mem + ' CH' : '—'}</div>
+        <div class="ms" style=${MSS ? 'flex-direction:column;height:64px' : ''}>
+          <button onClick=${() => this.monSet(d.P + 'mute', d.mute ? 0 : 1)} aria-pressed=${String(d.mute)} aria-label=${'Mute DCA ' + (k + 1)}
+            style=${d.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>MUTE</button>
+          <button onClick=${() => this.monSet(d.P + '$solo', d.solo ? 0 : 1)} aria-pressed=${String(d.solo)} aria-label=${'Solo DCA ' + (k + 1)}
+            style=${d.solo ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : 'background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a'}>SOLO</button>
+        </div>
+        ${!MSS && html`<div class="dbr">${d.v === undefined ? '—' : dbText(v)}</div>`}
+        <button class="fader" style=${'height:' + FH + 'px'} aria-label=${'DCA ' + (k + 1) + ' fader ' + dbText(v) + ' dB'}
+          onPointerDown=${e => this.dcaDown(k, e, T, FH)} onPointerMove=${e => this.dcaMove(e)} onPointerUp=${() => this.dcaUp()} onPointerCancel=${() => { this.dd = null; this.fwEnd(); }}>${this.fwOv('dca' + k)}
+          ${marks.map(m => html`<span class="mk" style=${'top:' + m.top + 'px'}>${m.label}</span><span class="tk" style=${'top:' + m.tick + 'px'}></span>`)}
+          <span class="slot"></span>
+          ${d.v !== undefined && html`<span class="cap" style=${'top:' + Math.round((1 - v) * T) + 'px'}></span>`}
+          ${MSS && html`<span class="dbr" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${d.v === undefined ? '—' : dbText(v)}</span>`}
+        </button>
+      </div>`;
+  }
+  /* a DCA's own screen: the strips it controls (assignment is in each strip's CONFIG) */
+  renderDcaHome(Hd) {
+    const st = this.state, k = st.dcaK || 0, d = this.dcaV(k), nm = d.name || 'DCA ' + (k + 1), mem = this.dcaMembers(k);
+    const go = n => this.setState({ dcaK: (k + n + 16) % 16 });
+    return html`
+      <header class="topbar" style="height:56px;gap:10px">
+        <div class="wood" style="width:18px;align-self:stretch"></div>
+        <button class="navbtn hot backbtn" onClick=${() => this.setState({ screen: 'main' })} aria-label="Back to the mixer">${IC.back}<span>Mixer</span></button>
+        <button class="navbtn" aria-label="Previous DCA" onClick=${() => go(-1)}><span style="font-size:22px">‹</span></button>
+        <span style=${`padding:6px 14px;border-radius:8px;font-size:20px;font-weight:800;color:#121110;background:${d.color}`}>DCA ${k + 1} · ${nm}</span>
+        <button class="navbtn" aria-label="Next DCA" onClick=${() => go(1)}><span style="font-size:22px">›</span></button>
+        <span style="flex:1"></span>
+        <span style=${`font-family:var(--mono);font-size:20px;color:var(--brass-hi)`}>${d.v === undefined ? '—' : dbText(d.v) + ' dB'}</span>
+        <button onClick=${() => this.monSet(d.P + 'mute', d.mute ? 0 : 1)} aria-pressed=${String(d.mute)} aria-label=${'Mute DCA ' + (k + 1)}
+          style=${`width:90px;height:44px;border-radius:8px;font-weight:800;cursor:pointer;${d.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a;box-shadow:0 0 12px rgba(208,57,43,.55)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>MUTE</button>
+        ${this.connPill()}
+      </header>
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 26px;overflow-y:auto">
+        <span dir="rtl" style="font-family:'Heebo',sans-serif;font-size:15px;color:#cbbd9f">${d.mute ? 'ה-DCA מושתק: כל הערוצים שכאן מושתקים במיקסר. ' : ''}ה-DCA מזיז את הרמה של כל הערוצים שכאן יחד, בלי לשנות את הפיידרים שלהם. השיוך ל-DCA נעשה במסך CONFIG של כל ערוץ.</span>
+        ${mem.length ? html`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">
+          ${mem.map(i => { const c = st.chans[i] || {};
+            return html`<div style=${`display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:#161412;border:1px solid ${d.mute ? '#6a2a24' : '#302b25'}`}>
+              <button class="cname" style=${`background:${c.color || '#8a8170'};width:100%`} aria-label=${'Open ' + (c.name || stripName(i))} onClick=${() => { this.eatClicks(); this.setState({ screen: 'home', eqCh: i }); }}>${c.name || stripName(i)}</button>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="flex:1;font-family:var(--mono);font-size:15px;color:#e9dcc2">${dbText(c.v ?? 0)}</span>
+                <button onClick=${() => this.upd(i, { mute: !c.mute })} aria-pressed=${String(!!c.mute)} aria-label=${'Mute ' + (c.name || stripName(i))}
+                  style=${`width:74px;height:36px;border-radius:6px;font-weight:700;cursor:pointer;${c.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420' : d.mute ? 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}`}>MUTE</button>
+              </div></div>`; })}</div>`
+          : html`<span dir="rtl" style="font-family:'Heebo',sans-serif;font-size:17px;color:#9b927f;padding:30px 0;text-align:center">אין ערוצים ב-DCA הזה. משייכים ערוץ במסך CONFIG שלו, בשורת DCA.</span>`}
+      </div>`;
   }
   /* routing: a framed button next to MUTE */
   rtBtn() {
@@ -2018,6 +2099,7 @@ class App extends Component {
   }
   makeMon() {
     const o = {};
+    for (let k = 1; k <= 16; k++) { const P = `/dca/${k}/`; o[P + 'name'] = DCAS[k - 1] || ''; o[P + 'col'] = [1, 4, 7, 6, 9, 3][k - 1] || 1; o[P + 'fdr'] = k <= 6 ? [0, -2.5, -5, -3, 0, -8][k - 1] : -144; o[P + 'mute'] = 0; o[P + '$solo'] = 0; }
     for (const m of [1, 2]) {
       const P = k => `/cfg/mon/${m}/${k}`;
       Object.assign(o, { [P('$lvl')]: m === 1 ? -5.5 : -12, [P('src')]: m === 1 ? 'MAIN.2' : 'MAIN.1', [P('srclvl')]: 0, [P('srcmix')]: -144, [P('dim')]: 20, [P('pfldim')]: 12, [P('eqbdtrim')]: 0,
@@ -7730,7 +7812,7 @@ class App extends Component {
           ${st.gainFine && this.renderGainFine(Hd)}
           <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fxkg" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#5a5248"/><stop offset=".55" stop-color="#2a2520"/><stop offset="1" stop-color="#14110e"/></radialGradient></defs></svg>
           ${st.infoPop && st.screen === 'dyn' && this.renderInfo(Hd)}
-          ${st.screen === 'main' ? this.renderMain(Hd) : st.screen === 'config' ? this.renderConfig(Hd) : st.screen === 'home' ? this.renderHome(Hd) : st.screen === 'dyn' ? this.withStrip(Hd, H => this.renderDyn(H)) : st.screen === 'chain' ? this.withStrip(Hd, H => this.renderChain(H)) : st.screen === 'rec' ? this.renderRec(Hd) : st.screen === 'settings' ? this.renderSettings(Hd) : st.screen === 'sends' ? this.withStrip(Hd, H => this.renderSendsTab(H)) : st.screen === 'routing' ? this.renderRouting(Hd) : st.screen === 'mon' ? this.renderMon(Hd) : st.screen === 'fx' ? this.renderFx(Hd) : st.screen === 'fxed' && st.fxEd ? this.renderFxEd(Hd) : st.screen === 'ins' ? this.withStrip(Hd, H => this.renderIns(H)) : st.screen === 'osc' ? this.renderOsc(Hd) : st.screen === 'lib' ? this.renderLib(Hd) : st.screen === 'bus' ? this.renderBus(Hd) : (this.ek = 'eq', this.withStrip(Hd, H => this.renderEQ(H)))}
+          ${st.screen === 'main' ? this.renderMain(Hd) : st.screen === 'config' ? this.renderConfig(Hd) : st.screen === 'home' ? this.renderHome(Hd) : st.screen === 'dyn' ? this.withStrip(Hd, H => this.renderDyn(H)) : st.screen === 'chain' ? this.withStrip(Hd, H => this.renderChain(H)) : st.screen === 'rec' ? this.renderRec(Hd) : st.screen === 'settings' ? this.renderSettings(Hd) : st.screen === 'sends' ? this.withStrip(Hd, H => this.renderSendsTab(H)) : st.screen === 'routing' ? this.renderRouting(Hd) : st.screen === 'mon' ? this.renderMon(Hd) : st.screen === 'fx' ? this.renderFx(Hd) : st.screen === 'fxed' && st.fxEd ? this.renderFxEd(Hd) : st.screen === 'ins' ? this.withStrip(Hd, H => this.renderIns(H)) : st.screen === 'osc' ? this.renderOsc(Hd) : st.screen === 'lib' ? this.renderLib(Hd) : st.screen === 'bus' ? this.renderBus(Hd) : st.screen === 'dca' ? this.renderDcaHome(Hd) : (this.ek = 'eq', this.withStrip(Hd, H => this.renderEQ(H)))}
         </div>
         ${!st.started && html`
           <div class="overlay" dir="rtl">
