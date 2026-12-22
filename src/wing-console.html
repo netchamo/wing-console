@@ -1774,7 +1774,7 @@ class App extends Component {
       </div>`; };
     const strips = [];
     for (let j = 0; j < 8; j++) { const s0 = bankIdx(b, j);
-      strips.push(s0 === -2 || (SO && (SK < 16 ? s0 >= 48 : s0 >= 65 && s0 <= 72)) ? html`<div style="flex:1 1 0;min-width:0"></div>` : s0 === 48 ? (SO ? strip(48, { ...st.chans[48], color: '#d9b56a' }, j, false) : strip(-1, { ...st.main, name: st.chans[48].name, color: '#d9b56a' }, j, false)) : strip(s0, st.chans[s0], j, false)); }
+      strips.push(s0 === -2 || (SO && (SK < 16 ? s0 === 48 || s0 >= 65 || s0 === TI : s0 >= 65 && s0 <= 72)) ? html`<div style="flex:1 1 0;min-width:0"></div>` : s0 === 48 ? (SO ? strip(48, { ...st.chans[48], color: '#d9b56a' }, j, false) : strip(-1, { ...st.main, name: st.chans[48].name, color: '#d9b56a' }, j, false)) : strip(s0, st.chans[s0], j, false)); }
     const bankStrips = strips.splice(0, 8);
     strips.push(SO ? strip(TI, { ...st.chans[TI], name: this.busLabel(SK) }, 8, true, true) : MS === 48 ? strip(-1, st.main, 8, true) : strip(MS, st.chans[MS], 8, true));
     const banks = ['Ch 1–8','Ch 9–16','Ch 17–24','Ch 25–32','Ch 33–40','Aux 1–8','Bus 1–8','Bus 9–16','Matrix 1–8','Main 1–4'];
@@ -1814,12 +1814,12 @@ class App extends Component {
           ${strips}</div>
         <div style=${`width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
           <span style=${`font-size:11px;letter-spacing:.16em;color:${SO ? tcol : '#b8a78a'};text-transform:uppercase;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:${SO ? 700 : 400}`}>${SO ? 'Sends → ' + this.busLabel(SK) : 'Layers'}</span>
-          ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 5 : n === 8), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
+          ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 7 : n === 8), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
             return html`<button class=${'layer' + (on ? ' on' : '')} disabled=${off} aria-label=${l} onClick=${() => this.goBank(n)}
               style=${`height:auto;padding:4px 2px;flex-direction:column;justify-content:center;gap:2px;position:relative;overflow:hidden;${off ? 'opacity:.25;cursor:default' : ''}`}>
               <i style=${`position:absolute;left:8px;right:8px;top:5px;width:auto;height:3px;background:${bankCol(n)};opacity:${on ? 1 : 0.7};box-shadow:${on ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>
               <span style="font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8">${k1}</span><span style="font-size:19px;font-weight:800">${k2}</span></button>`; })}</div>` :
-          banks.map((l, n) => SO && (SK < 16 ? n > 5 : n === 8) ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
+          banks.map((l, n) => SO && (SK < 16 ? n > 7 : n === 8) ? html`<button class="layer" disabled style="opacity:.25;cursor:default"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
         </div>
         <div class="wood" style="width:18px;flex:none;box-shadow:inset 2px 0 4px rgba(0,0,0,.5)"></div>
       </div>
@@ -1844,7 +1844,7 @@ class App extends Component {
   goBank(n) { this.setState({ bank: n, lv: Array.from({ length: 9 }, () => [0, 0]), pk: Array.from({ length: 9 }, () => [0, 0]) }); }
   /* the layer a swipe moves to: the next one that is usable in the current mode */
   bankStep(d) {
-    const st = this.state, ok = n => !(st.sofOn && (st.sof < 16 ? n > 5 : n === 8));
+    const st = this.state, ok = n => !(st.sofOn && (st.sof < 16 ? n > 7 : n === 8));
     for (let n = st.bank + d; n >= 0 && n <= 9; n += d) if (ok(n)) return n;
     return -1;
   }
