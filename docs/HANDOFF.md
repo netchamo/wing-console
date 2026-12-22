@@ -446,3 +446,19 @@ Done from `docs/XAIR-SYNC-FROM-WING.md` (items 1–14; 15, the launcher icon, wa
   look, routing picker, gain drag speed.
 - New-install defaults: layerGrid, soloUnder, routeGrid on, mgShow orange; saved prefs win.
 - 148 checks (new: every item above, at 1180×640 and 520, demo and the fake mixer).
+
+## 22. Air Console 0.9.1 – fine drag beside the knob (Part 2 of the sync, 22 Dec)
+
+- `faderDown` marks `fine` when the finger lands outside the knob's hit area (`onCap` false) and `fineSpd()` > 0
+  (`prefs.fdrFine`: 0 off / 0.12 / 0.25 default / 0.45). In `faderMove`, past 5 px the origin and start value are reset (no
+  jump), the tap is cancelled, `st.fw = { k: path, ax: 'y', rot }` draws the wheel (`fwOv(path)` in all 7 `faderDown`
+  buttons: main strips, sends window strip + send columns incl. the pinned one, sends tab, channel strip, both gain
+  faders), and the value moves at `fineSpd()` × the normal speed (× `gainSpd` on gain). `.fwon .cap` puts the knob above
+  the wheel with a blue glow. `faderUp`/cancel → `fwEnd()`.
+- Unchanged: drag on the knob, still long press on the knob (×4 slow), still long press beside (sends window / fine gain
+  window), short tap beside (opens the strip), double tap (reset). With the setting off, beside-the-knob drags behave as
+  before (nothing on the main strips). The send faders of Air Console never jumped to a tap, so nothing to change there.
+- Sideways sliders (`slider` / `hsDown`: EQ, gate, comp…): more than 24 px from the thin knob = fine, sideways wheel.
+- Not on effect faces (user's choice) and not on the fine gain window's fader.
+- 159 checks (new: on-knob vs beside-knob ratio ≈ 0.25, wheel during/after, long press still opens sends, setting off,
+  sideways slider, live: only that fader is sent, walking sends nothing).

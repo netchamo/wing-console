@@ -355,4 +355,35 @@ for (const seed of [1, 2, 3]) { const p = await open('index.html?model=XR18'); a
   ok('sync 12: the routing source picker is squares under a heading per group', await p.evaluate(() => document.querySelectorAll('[data-gpick] [data-ghead]').length === 6 && document.querySelectorAll('[data-gpick] [data-kp]').length === 38));
   ok('no page errors (sync, live)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
 
+
+/* ---------- fine drag beside the knob (0.9.1) ---------- */
+{ const p = await open('demo.html'); await p.evaluate(() => __app.setState({ started: true })); await p.waitForTimeout(500);
+  const fp = '/ch/01/mix/fader', geo = () => p.evaluate(fp => { const b = document.querySelector(`[data-f="${fp}"]`), c = b.querySelector('.cap'), r = b.getBoundingClientRect(), k = c.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, bot: r.bottom, cy: k.top + k.height / 2 }; }, fp);
+  const val = () => p.evaluate(fp => __app.val(fp), fp), reset = () => p.evaluate(fp => { __app.demo[fp] = 0.5; __app.bump(); }, fp);
+  const drag = async (x, y, dy, hold) => { await p.mouse.move(x, y); await p.mouse.down(); let seen = false; for (let i = 1; i <= 10; i++) { await p.mouse.move(x, y + dy * i / 10); await p.waitForTimeout(15); if (i === 6) seen = await p.evaluate(() => !!document.querySelector('[data-fw]')); } await p.waitForTimeout(60); await p.mouse.up(); await p.waitForTimeout(200); return seen; };
+  await reset(); await p.waitForTimeout(200); let g = await geo(); const v0 = await val(); const w1 = await drag(g.x, g.cy, -80); const d1 = (await val()) - v0;
+  await reset(); await p.waitForTimeout(200); g = await geo(); const yb = Math.min(g.bot - 12, g.cy + 90); const w2 = await drag(g.x, yb, -80); const d2 = (await val()) - 0.5; const gone = await p.evaluate(() => !document.querySelector('[data-fw]') && !document.querySelector('.fwon'));
+  ok('fine: on the knob the fader moves at normal speed, no wheel', d1 > 0.05 && !w1, d1);
+  ok('fine: beside the knob it moves about a quarter as far, with the wheel drawn while dragging', w2 && d2 > 0 && Math.abs(d2 / d1 - 0.25) < 0.08, `${d1} ${d2}`);
+  ok('fine: the wheel is gone after the finger lifts, and the strip did not open', gone && await p.evaluate(() => __app.state.screen === 'main'));
+  g = await geo(); await p.mouse.move(g.x, yb); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); await p.waitForTimeout(300);
+  ok('fine: a still long press beside the knob still opens the sends window', await p.evaluate(() => !!__app.state.sendsWin)); await p.evaluate(() => __app.setState({ sendsWin: null })); await p.waitForTimeout(300);
+  await p.evaluate(() => __app.setPref({ fdrFine: 0 })); await reset(); await p.waitForTimeout(200); g = await geo(); await drag(g.x, Math.min(g.bot - 12, g.cy + 90), -80);
+  ok('fine off: dragging beside the knob does what it did before (nothing on the main strips)', Math.abs((await val()) - 0.5) < 1e-6); await p.evaluate(() => __app.setPref({ fdrFine: 0.25 }));
+  await p.evaluate(() => __app.setState({ screen: 'eq', sheet: __app.L().ch[0].id })); await p.waitForTimeout(500);
+  const sl = await p.evaluate(() => { const b = document.querySelector('[data-p$="/eq/1/f"]') || document.querySelector('button[data-p*="/eq/"]'); const r = b.getBoundingClientRect(), k = b.querySelector('.hk').getBoundingClientRect(); return { p: b.dataset.p, y: r.top + r.height / 2, kx: k.left + 3, l: r.left, r: r.right }; });
+  const sv = () => p.evaluate(pp => __app.val(pp), sl.p), s0 = await sv(); await p.mouse.move(sl.kx, sl.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(sl.kx + 10 * i, sl.y); await p.mouse.up(); await p.waitForTimeout(150); const e1 = (await sv()) - s0;
+  await p.evaluate(([pp, v]) => { __app.demo[pp] = v; __app.bump(); }, [sl.p, s0]); await p.waitForTimeout(200);
+  const fx = sl.kx > (sl.l + sl.r) / 2 ? sl.l + 30 : sl.r - 30; let sw = false; await p.mouse.move(fx, sl.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(fx + 10 * i, sl.y); if (i === 5) sw = await p.evaluate(() => !!document.querySelector('[data-fw]')); } await p.mouse.up(); await p.waitForTimeout(150); const e2 = (await sv()) - s0;
+  ok('fine: a sideways slider moves slowly with a sideways wheel when dragged away from its knob', sw && e1 > 0 && e2 > 0 && e2 / e1 < 0.4 && await p.evaluate(() => !document.querySelector('[data-fw]')), `${e1} ${e2}`);
+  await p.evaluate(() => __app.setState({ screen: 'settings' })); await p.waitForTimeout(300); await click(p, '[data-fdrfine="0.12"]');
+  ok('fine: the setting row has four choices and saves', await p.evaluate(() => document.querySelectorAll('[data-fdrfine]').length === 4 && __app.state.prefs.fdrFine === 0.12));
+  ok('no page errors (fine drag)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
+{ const p = await open('index.html?model=XR16'); await p.waitForTimeout(2500); await tap(p, 'LIVE OFF'); await tap(p, 'Turn on'); await p.waitForTimeout(400);
+  const g = await p.evaluate(() => { const b = document.querySelector('[data-f="/ch/01/mix/fader"]'), c = b.querySelector('.cap'), r = b.getBoundingClientRect(), k = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.bottom - 12, k.top + k.height / 2 + 90) }; });
+  const c0 = (await sets(p)).length; await p.mouse.move(g.x, g.y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(g.x, g.y - 8 * i); await p.waitForTimeout(15); } await p.mouse.up(); await p.waitForTimeout(250); const S = await sets(p);
+  ok('live fine: a fine drag sends only that fader', S.length > c0 && S.slice(c0).every(x => x[0] === '/ch/01/mix/fader' && x[1] === 'f'), JSON.stringify(S.slice(c0, c0 + 3)));
+  const c1 = (await sets(p)).length; await walk(p); ok('live fine: walking the screens afterwards sends nothing', (await sets(p)).length === c1);
+  ok('no page errors (fine drag live)', p.errs.length === 0, p.errs.join(' | ')); await p.close(); }
+
 console.log(`\n${n - fails} of ${n} passed`); await B.close(); srv.close(); process.exit(fails ? 1 : 0);

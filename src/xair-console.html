@@ -42,6 +42,7 @@ button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
 .topbar .tag{white-space:nowrap;flex:none}
 .sofrow::-webkit-scrollbar{display:none}
 .cap{position:absolute;left:24px;width:40px;height:44px;border-radius:5px;background:linear-gradient(180deg,#f4ecda 0%,#ddd3bc 40%,#b9ad93 50%,#d6ccb4 60%,#ece4d0 100%);border:1px solid #6f6656;box-shadow:0 6px 8px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.7)}
+.fwon .cap,.fwon .hk{z-index:7;box-shadow:0 0 0 2px #6fb8ff,0 0 16px rgba(95,168,255,.7)}
 .fader.sm .slot{left:27px}.fader.sm .cap{left:9px;width:38px}.fader.sm .meter{left:50px;width:13px}
 .cap::after{content:"";position:absolute;left:3px;right:3px;top:20px;height:2px;background:#1b1915}
 .layer{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;border:1px solid #302b25;background:#1a1815;color:#e9dcc2;font-weight:600;font-size:19px;letter-spacing:.03em;cursor:pointer}
@@ -87,7 +88,7 @@ import { html, render, Component } from 'https://cdn.jsdelivr.net/npm/htm@3.1.1/
    Safety model: values live in two separate stores – `demo` (never leaves the page) and `desk` (only what the
    mixer reported). The single write path is set()/act(); it needs LIVE on, a value the mixer already reported,
    and a hand gesture in the last 1.5 s. Nothing is ever derived and written back. */
-const DW = 1180, APP_VER = '0.9.0';
+const DW = 1180, APP_VER = '0.9.1';
 const NATIVE = window.XAirNative || null;
 const APK_URL = 'https://github.com/netchamo/wing-console/releases/download/xair-latest/air-console.apk';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -1053,17 +1054,33 @@ class App extends Component {
     if (v0 === undefined) { this.fd = { spec, dead: true, moved: false, tapOpen: !!spec.tap, y: e.clientY }; return; }
     const r = e.currentTarget.getBoundingClientRect(), yy = (e.clientY - r.top) * FH / r.height, capTop = (1 - v0) * T, onCap = yy >= capTop - 30 && yy <= capTop + 74;
     if (spec.def !== null && (onCap || !spec.tap) && this.dbl('f' + spec.path)) { this.set(spec.path, 'f', q(0.75, spec.steps)); this.fd = null; return; }
-    this.fd = { spec, y: e.clientY, ly: e.clientY, start: v0, px: r.height * T / FH, moved: false, tapOpen: !!spec.tap && !onCap, slow: 1 };
+    this.fd = { spec, y: e.clientY, ly: e.clientY, start: v0, px: r.height * T / FH, moved: false, tapOpen: !!spec.tap && !onCap, slow: 1, fine: !onCap && this.fineSpd() > 0 };
     if (spec.longOpen) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { this.fd = null; this.fdLp = true; try { navigator.vibrate && navigator.vibrate(14); } catch (_) {} spec.longOpen(); } }, 480);
     else if (onCap || !spec.tap) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { f.slow = 4; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} } }, 450);
     else if (spec.long) this.ft = setTimeout(() => { const f = this.fd; if (f && !f.moved) { this.fd = null; this.fdLp = true; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} spec.long(); } }, 500);
   }
+  /* fine drag (from the WING app): a finger that lands beside the knob and moves drags slowly, with a wheel drawn over the fader */
+  fineSpd() { const v = this.state.prefs.fdrFine; return v === undefined ? 0.25 : v; }
   faderMove(e) {
-    const f = this.fd; if (!f) return; const dy = e.clientY - f.y;
-    if (!f.moved && Math.abs(dy) > (f.spec.longOpen ? 7 : 4)) { f.moved = true; clearTimeout(this.ft); }
-    if (f.moved && !f.dead && !f.tapOpen) this.set(f.spec.path, 'f', q(f.start - dy / (f.px * f.slow) * (f.spec.spd || 1), f.spec.steps));
+    const f = this.fd; if (!f) return; let dy = e.clientY - f.y;
+    if (!f.moved && Math.abs(dy) > (f.spec.longOpen ? 7 : f.fine ? 5 : 4)) { f.moved = true; clearTimeout(this.ft);
+      if (f.fine) { const v = this.val(f.spec.path); if (!fin(v)) { f.dead = true; return; } f.y = e.clientY; f.start = v; f.tapOpen = false; dy = 0; this.setState({ fw: { k: f.spec.path, ax: 'y', rot: 0 } }); } }
+    if (!f.moved || f.dead || f.tapOpen) return;
+    if (f.fine) { const sc = this.dims().s || 1; this.state.fw && (this.state.fw.rot = dy / sc); this.set(f.spec.path, 'f', q(f.start - dy / f.px * (f.spec.spd || 1) * this.fineSpd(), f.spec.steps)); this.bump(); return; }
+    this.set(f.spec.path, 'f', q(f.start - dy / (f.px * f.slow) * (f.spec.spd || 1), f.spec.steps));
   }
-  faderUp() { clearTimeout(this.ft); if (this.fdLp) { this.fdLp = false; this.eatClicks(300); return; } const f = this.fd; this.fd = null; if (f && f.tapOpen && !f.moved) { this.eatClicks(); f.spec.tap(); } }
+  fwEnd() { if (this.state.fw) this.setState({ fw: null }); document.querySelectorAll('.fwon').forEach(el => el.classList.remove('fwon')); }
+  fwOv(k) {
+    const w = this.state.fw; if (!w || w.k !== k) return null;
+    requestAnimationFrame(() => { document.querySelectorAll('.fwon').forEach(e => e.classList.remove('fwon')); const o = document.querySelector('[data-fw]'); o && o.parentElement.classList.add('fwon'); });
+    const off = (((w.rot || 0) % 22) + 22) % 22, X = w.ax === 'x';
+    return html`<span aria-hidden="true" data-fw="1" style="position:absolute;left:3px;right:3px;top:${X ? 2 : 6}px;bottom:${X ? 2 : 6}px;z-index:6;pointer-events:none;border-radius:${X ? 7 : 12}px;overflow:hidden;background:linear-gradient(${X ? '90deg' : '180deg'},rgba(5,5,5,.8) 0%,rgba(42,38,34,.62) 22%,rgba(74,68,60,.55) 50%,rgba(42,38,34,.62) 78%,rgba(5,5,5,.8) 100%);box-shadow:inset 0 0 0 1.5px #6fb8ff,inset 0 0 18px rgba(0,0,0,.8),0 0 14px rgba(95,168,255,.35)">
+      ${Array.from({ length: 40 }, (_, n) => X ? html`<span style=${`position:absolute;top:18%;bottom:18%;width:3px;border-radius:2px;left:${n * 22 + off - 22}px;background:#8a7d66;opacity:.75;box-shadow:1px 0 0 #000`}></span>`
+        : html`<span style=${`position:absolute;left:18%;right:18%;height:3px;border-radius:2px;top:${n * 22 + off - 22}px;background:#8a7d66;opacity:.75;box-shadow:0 1px 0 #000`}></span>`)}
+      <span style=${X ? 'position:absolute;top:0;bottom:0;left:50%;width:2px;background:#6fb8ff;opacity:.7' : 'position:absolute;left:0;right:0;top:50%;height:2px;background:#6fb8ff;opacity:.7'}></span>
+      <span style=${`position:absolute;left:0;right:0;top:${X ? 2 : 8}px;text-align:center;font:800 ${X ? 8 : 10}px/1 sans-serif;letter-spacing:.14em;color:#9fd0ff`}>FINE</span></span>`;
+  }
+  faderUp() { clearTimeout(this.ft); this.fwEnd(); if (this.fdLp) { this.fdLp = false; this.eatClicks(300); return; } const f = this.fd; this.fd = null; if (f && f.tapOpen && !f.moved) { this.eatClicks(); f.spec.tap(); } }
   panDown(path, e, s) {
     capture(e); clearTimeout(this.pt); const v0 = this.val(path); if (v0 === undefined) return;
     if (this.dbl('p' + path)) { this.set(path, 'f', q(0.5, STEPS.pan)); this.pd = null; return; }
@@ -1101,7 +1118,7 @@ class App extends Component {
                 ${fin(sv) && html`<span style=${`position:absolute;left:27px;width:6px;bottom:20px;height:${Math.round(clamp(sv, 0, 1) * (T - 0))}px;border-radius:3px;background:${d.col};opacity:.5`}></span>`}
                 ${M && smeter({ mt: s.mt, send: p, tap: b + '/tap', fader: s.fader, on: s.on })}
                 ${fin(sv) && html`<span class="cap" style=${'top:' + Math.round((1 - clamp(sv, 0, 1)) * T) + 'px'}></span>`}
-              </button>
+              ${this.fwOv(p)}</button>
             </div>`; };
     const smeter = sp => { const k = this.smSpec.push(sp) - 1, c = html`<span class="mcol" data-sm=${k}><span class="mfill" style=${`height:0%;background-size:100% ${T}px`}></span><span class="mpk" style="bottom:0;opacity:0"></span></span>`;
       return html`<span class="meter" style=${`height:${T}px`}>${c}${c}</span>`; };
@@ -1135,7 +1152,7 @@ class App extends Component {
             onPointerDown=${e => this.faderDown({ path: s.fader, steps: STEPS.fader }, e, T, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
             <span class="slot"></span>${this.meter(s.mt, T, s)}
             ${fin(v) && html`<span class="cap" style=${'top:' + Math.round((1 - clamp(v, 0, 1)) * T) + 'px'}></span>`}
-          </button>
+          ${this.fwOv(s.fader)}</button>
           <span style="font-size:10px;font-weight:700;letter-spacing:.14em;color:#9b927f">FADER</span>
         </div>
       </div>
@@ -2136,7 +2153,7 @@ class App extends Component {
           ${this.meter(s.mt, T, s)}
           ${v !== undefined && html`<span class="cap" style=${'top:' + Math.round((1 - v) * T) + 'px'}></span>`}
           ${SU && html`<span class="dbr" data-dbin="1" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${dbText(v)}</span>`}
-        </button>
+        ${this.fwOv(fp)}</button>
       </div>`; };
     const cells = [];
     for (let j = 0; j < 8; j++) { const s = bank.strips[j]; cells.push(s && !(SO && !s.sends) ? strip(s) : html`<div style="flex:1 1 0;min-width:0"></div>`); }
@@ -2330,12 +2347,17 @@ class App extends Component {
         style="flex:1;min-width:0;height:40px;position:relative;border-radius:8px;border:1px solid #302b25;background:#100f0d;cursor:ew-resize;touch-action:none;padding:0;overflow:hidden">
         <span style=${`position:absolute;left:0;top:0;bottom:0;width:${x * 100}%;background:linear-gradient(90deg,#3a2f1c,#8a6a3a);opacity:${ok ? 0.85 : 0}`}></span>
         ${ok && html`<span class="hk" style=${`position:absolute;top:3px;bottom:3px;width:6px;margin-left:-3px;left:${x * 100}%;background:#f1e7d2;border-radius:3px`}></span>`}
+        ${this.fwOv(path)}
       </button>
       <span class="hv" style="width:84px;text-align:right;font-family:var(--mono);font-size:14px;color:#f1e7d2;flex:none;white-space:nowrap">${v === undefined ? '···' : ok ? law.fmt(x) : '?'}</span></div>`;
   }
-  hsDown(path, law, e) { capture(e); const v0 = this.val(path); if (!fin(v0)) return; this.hd = { path, law, x: e.clientX, start: v0, w: e.currentTarget.getBoundingClientRect().width, moved: false }; }
-  hsMove(e) { const h = this.hd; if (!h) return; const dx = e.clientX - h.x; if (!h.moved && Math.abs(dx) > 5) h.moved = true; if (h.moved) this.set(h.path, 'f', q(h.start + dx / h.w, h.law.n)); }
-  hsUp() { this.hd = null; }
+  hsDown(path, law, e) { capture(e); const v0 = this.val(path); if (!fin(v0)) return; const r = e.currentTarget.getBoundingClientRect(), sc = this.dims().s || 1, kx = r.left + clamp(v0, 0, 1) * r.width;
+    this.hd = { path, law, x: e.clientX, start: v0, w: r.width, moved: false, fine: Math.abs(e.clientX - kx) > 24 * sc && this.fineSpd() > 0 }; }
+  hsMove(e) { const h = this.hd; if (!h) return; let dx = e.clientX - h.x;
+    if (!h.moved && Math.abs(dx) > 5) { h.moved = true; if (h.fine) { h.x = e.clientX; h.start = this.val(h.path); dx = 0; this.setState({ fw: { k: h.path, ax: 'x', rot: 0 } }); } }
+    if (!h.moved) return; if (h.fine) { this.state.fw && (this.state.fw.rot = dx / (this.dims().s || 1)); this.set(h.path, 'f', q(h.start + dx / h.w * this.fineSpd(), h.law.n)); this.bump(); return; }
+    this.set(h.path, 'f', q(h.start + dx / h.w, h.law.n)); }
+  hsUp() { this.hd = null; this.fwEnd(); }
   tgl(label, path, col, confirm) {
     const v = this.val(path), on = v === 1;
     return html`<button class="pill" data-t=${path} aria-pressed=${String(on)} style=${`height:44px;padding:0 16px;flex:none;${on ? `background:${col || '#62b85c'};color:#10100e;border-color:${col || '#62b85c'}` : ''}${v === undefined ? ';opacity:.45' : ''}`}
@@ -2480,7 +2502,7 @@ class App extends Component {
           <span class="slot"></span>
           ${this.meter(s.mt, T, s)}
           ${fin(v) && html`<span class="cap" style=${'top:' + Math.round((1 - clamp(v, 0, 1)) * T) + 'px'}></span>`}
-        </button>
+        ${this.fwOv(s.fader)}</button>
       </div>`;
   }
 
@@ -2795,7 +2817,7 @@ class App extends Component {
               onPointerDown=${e => fin(gain) && this.faderDown({ path: ha + '/gain', steps: LAW.gain.n, def: null, cap: 30, spd: st.prefs.gainSpd || 1, longOpen: () => this.setState({ gainFine: { path: ha + '/gain', id: s.id }, gfSet: false }) }, e, GT, GH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
               <span class="slot" style="left:27px;top:16px;bottom:16px"></span>
               ${fin(gain) && html`<span class="cap" style=${`left:9px;width:40px;height:30px;top:${Math.round((1 - clamp(gain, 0, 1)) * GT + 3)}px`}></span>`}
-            </button></div>
+            ${this.fwOv(ha + '/gain')}</button></div>
           <span style="font-family:var(--mono);font-size:17px;color:#6fb8ff;text-shadow:0 0 10px rgba(95,168,255,.35)">${fin(gain) ? LAW.gain.fmt(clamp(gain, 0, 1)).replace(' dB', '') : '—'}</span>
           ${ha && html`<button data-t=${ha + '/phantom'} aria-pressed=${String(ph === 1)} aria-label="Phantom power" onClick=${() => ph === 1 ? this.tog(ha + '/phantom') : ph === 0 ? this.setState({ ask: { text: PH_ASK, path: ha + '/phantom' } }) : null}
             style=${`width:76px;height:40px;flex:none;border-radius:9px;font-weight:900;font-size:14px;cursor:pointer;${ph === 1 ? 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a;box-shadow:0 0 14px rgba(208,57,43,.6)' : 'background:#2a1513;color:#8a5a52;border:1px solid #5a2a24'}`}>+48V</button>`}
@@ -2914,7 +2936,7 @@ class App extends Component {
               ${ticks}
               <span class="slot" style="left:41px;top:16px;bottom:16px"></span>
               ${fin(gain) && html`<span class="cap" style=${`left:24px;width:40px;height:30px;top:${Math.round((1 - clamp(gain, 0, 1)) * GT + 3)}px`}></span>`}
-            </button>
+            ${this.fwOv(ha + '/gain')}</button>
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding-top:12px">
               <span style="font-size:13px;font-weight:600;letter-spacing:.14em;color:#b8a78a">GAIN</span>
               <span data-v="gain" style="font-family:var(--mono);font-size:26px;line-height:1;color:var(--ink)">${fin(gain) ? LAW.gain.fmt(clamp(gain, 0, 1)).replace(' dB', '') : '—'}</span>
@@ -2990,7 +3012,7 @@ class App extends Component {
                 onPointerDown=${e => this.faderDown({ path: p, steps: STEPS.level }, e, FT, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>
                 <span class="slot" style="left:37px"></span>
                 ${fin(v) && html`<span class="cap" style=${`left:20px;top:${Math.round((1 - clamp(v, 0, 1)) * FT)}px`}></span>`}
-              </button>
+              ${this.fwOv(p)}</button>
               <button class="pill" data-sp=${k} aria-label=${'Send settings ' + d.label} onClick=${() => this.setState({ sendPop: { k } })}
                 style=${`width:84px;height:44px;padding:0;border-radius:8px;font-size:13px;letter-spacing:.04em;${tap === 5 ? (grp === 1 ? 'background:#2a2014;color:var(--brass-hi);border-color:var(--brass)' : 'color:#8a8170') : ''}`}>${fin(tap) && TAPS[tap] ? TAPS[tap][0] + (tap === 5 ? (grp === 1 ? ' ON' : ' OFF') : '') : '···'}</button>
             </div>`; })}
@@ -3270,6 +3292,9 @@ class App extends Component {
       <span style=${p + ';font-weight:700'}>מהירות גרירת פיידר הגיין (HOME ו־CONFIG)</span>
       <div style="display:flex;gap:4px">${GAINSPD.map(([v, t]) => html`<button class=${'pill' + ((P.gainSpd ?? 1) === v ? ' on' : '')} data-gainspd=${v} style=${`flex:1;height:40px;padding:0 4px;font-size:12.5px;letter-spacing:0;text-transform:none;${HEB}`} onClick=${() => this.setPref({ gainSpd: v })}>${t}</button>`)}</div>
       <span style=${p + ';font-size:12.5px'}>לחיצה ארוכה על פיידר הגיין פותחת חלון גיין עדין עם גלגלת.</span>
+      <span style=${p + ';font-weight:700'}>גרירה עדינה של פיידר מחוץ לכפתור</span>
+      <div style="display:flex;gap:4px">${[[0, 'כבוי'], [0.12, 'עדין מאוד'], [0.25, 'עדין'], [0.45, 'בינוני']].map(([v, t]) => html`<button class=${'pill' + (this.fineSpd() === v ? ' on' : '')} data-fdrfine=${v} style=${`flex:1;height:40px;padding:0 4px;font-size:12.5px;letter-spacing:0;text-transform:none;${HEB}`} onClick=${() => this.setPref({ fdrFine: v })}>${t}</button>`)}</div>
+      <span style=${p + ';font-size:12.5px'}>גוררים על הכפתור של הפיידר: תנועה רגילה. גוררים מעל או מתחת לכפתור: תנועה איטית עם גלגלת. לחיצה ארוכה בלי תנועה עדיין פותחת את חלון השליחות.</span>
     </div>`;
   }
   renderSettings(Hd) {
