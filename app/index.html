@@ -2051,14 +2051,14 @@ class App extends Component {
   /* the standing sends column (setting): 10 squares one above the other, scroll for the rest; same taps as the sends row */
   sendCol() {
     const st = this.state, on = st.sofOn;
-    return html`<div class="sendcol" aria-label="Sends" style="width:92px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;padding:0 1px">
+    return html`<div class="sendcol" aria-label="Sends" style="width:67px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y">
       ${[...Array(24).keys()].map(k => { const sel = on && k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
         return html`<button onClick=${() => { if (sel) this.sofToggle(); else if (on) { this.setState({ mgOn: false }); this.sofPick(k); } else this.setState({ mgOn: false, sof: k }, () => this.sofToggle()); }} aria-pressed=${String(sel)} aria-label=${'Sends to ' + this.busLabel(k)}
-          style=${`flex:0 0 calc((100% - 45px) / 10);min-height:40px;border-radius:7px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 6px 0 9px;text-align:left;position:relative;overflow:hidden;
+          style=${`flex:0 0 calc((100% - 45px) / 10);min-height:40px;border-radius:7px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 4px 0 8px;text-align:left;position:relative;overflow:hidden;
             ${sel ? `background:${col}33;border:1.5px solid ${col};box-shadow:0 0 8px ${col}77,inset 0 0 8px ${col}44` : 'background:#161412;border:1px solid #302b25'}`}>
           <i style=${`position:absolute;left:0;top:0;bottom:0;width:4px;background:${ch && ch.color || col}`}></i>
-          <span style=${`font-size:9px;font-weight:700;letter-spacing:.12em;color:${col}`}>${k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15)}</span>
-          <span style=${`max-width:100%;font-size:13px;font-weight:700;color:${sel ? '#fff3dc' : '#e9dcc2'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${this.busLabel(k)}</span></button>`; })}
+          <span style=${`font-size:9px;font-weight:700;letter-spacing:.08em;color:${col}`}>${k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15)}</span>
+          <span style=${`max-width:100%;font-size:11.5px;line-height:1.1;font-weight:700;color:${sel ? '#fff3dc' : '#e9dcc2'};overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word`}>${this.busLabel(k)}</span></button>`; })}
     </div>`;
   }
   sofRow() {
