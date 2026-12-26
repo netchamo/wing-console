@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
 .rgrid{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(80px,auto);gap:6px!important;align-content:start}
 .rgrid>button{min-height:80px!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;padding:6px 4px!important;gap:5px!important}
 .rgrid>button>span{flex:none!important;font-size:14px!important;white-space:normal;line-height:1.15}
-.layer{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;border:1px solid #302b25;background:#1a1815;color:#e9dcc2;font-weight:600;font-size:19px;letter-spacing:.03em;cursor:pointer}
+.layer{height:46px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:6px;border:1px solid #302b25;background:#1a1815;color:#e9dcc2;font-weight:600;font-size:17px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;cursor:pointer}
 .layer i{width:4px;height:26px;border-radius:2px;background:#4a4339}
 .layer.on{background:#2a2014;color:var(--brass-hi);border-color:var(--brass)}
 .layer.on i{background:#e8a33d}
@@ -753,6 +753,8 @@ const stripAddr = s => s === 48 ? '/main/1' : s >= 73 ? '/main/' + (s - 71) : s 
 const OUTG = [{ id: 'LCL', name: 'Local outs', short: 'LCL', n: 8 }, { id: 'AUX', name: 'Aux outs', short: 'AUX', n: 8 }, { id: 'A', name: 'AES50 A', short: 'A', n: 48 },
   { id: 'B', name: 'AES50 B', short: 'B', n: 48 }, { id: 'C', name: 'AES50 C', short: 'C', n: 48 }, { id: 'SC', name: 'StageConnect', short: 'SC', n: 32 },
   { id: 'USB', name: 'USB audio', short: 'USB', n: 48 }, { id: 'CRD', name: 'Card', short: 'CRD', n: 64 }, { id: 'MOD', name: 'Module · Dante', short: 'MOD', n: 64 }, { id: 'AES', name: 'AES/EBU', short: 'AES', n: 2 }];
+/* width of the layer column at the right of the main screen (the SENDS / MUTE / ROUTING buttons line up with it) */
+const LCW = 116;
 const bankIdx = (b, j) => b < 6 ? b * 8 + j : b < 8 ? 49 + (b - 6) * 8 + j : b === 8 ? 65 + j : b === 9 ? (j === 0 ? 48 : j < 4 ? 72 + j : -2) : -3;   /* -3: a DCA bank (10, 11) */
 
 class App extends Component {
@@ -1829,7 +1831,7 @@ class App extends Component {
     return html`
       <header class="topbar" style="height:56px;position:relative;overflow:hidden;isolation:isolate;z-index:0">
         <div class="wood" style="width:18px;align-self:stretch"></div>
-        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${140 + 26 + 6 + 60 + 6 + 60 - 6}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
+        <div style=${`flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);padding-right:${LCW + 26 + 6 + 60 + 6 + 60 - 6}px;${SO || st.mgOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none' : ''}`}>
           <div style="display:flex;flex-direction:column;line-height:1;gap:2px">
             <span style="font-size:11px;letter-spacing:.16em;color:#b8a78a;text-transform:uppercase;white-space:nowrap">Mixer · Main</span>
             <span style="font-size:25px;font-weight:700;letter-spacing:.05em;white-space:nowrap">WING</span>
@@ -1857,13 +1859,13 @@ class App extends Component {
         <div style="flex:1;min-width:0;display:flex;gap:6px">
           <div style="flex:8 1 0;min-width:0;overflow:hidden;display:flex"><div class="bankmove" style="flex:1;min-width:0;display:flex;gap:6px;will-change:transform">${bankStrips}</div></div>
           ${strips}${SC && this.sendCol()}</div>
-        <div style=${`width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
+        <div style=${`width:${LCW}px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
           ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 7 : n === 8 || n > 9), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
             return html`<button class=${'layer' + (on ? ' on' : '')} disabled=${off} aria-label=${l} onClick=${() => this.goBank(n)}
               style=${`height:auto;padding:4px 2px;flex-direction:column;justify-content:center;gap:2px;position:relative;overflow:hidden;${off ? 'opacity:.25;cursor:default' : ''}`}>
               <i style=${`position:absolute;left:8px;right:8px;top:5px;width:auto;height:3px;background:${bankCol(n)};opacity:${on ? 1 : 0.7};box-shadow:${on ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>
-              <span style="font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8">${k1}</span><span style="font-size:19px;font-weight:800">${k2}</span></button>`; })}</div>` :
-          banks.map((l, n) => SO && (SK < 16 ? n > 7 : n === 8 || n > 9) ? html`<button class="layer" disabled style="opacity:.25;cursor:default;flex:1 1 0;min-height:0;height:auto"><i style=${`background:${bankCol(n)}`}></i>${l}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} style="flex:1 1 0;min-height:0;height:auto" onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l}</button>`)}
+              <span style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8">${k1}</span><span style="font-size:16px;font-weight:800;white-space:nowrap">${k2}</span></button>`; })}</div>` :
+          banks.map((l, n) => SO && (SK < 16 ? n > 7 : n === 8 || n > 9) ? html`<button class="layer" disabled style="opacity:.25;cursor:default;flex:1 1 0;min-height:0;height:auto"><i style=${`background:${bankCol(n)}`}></i>${l.replace("Matrix", "Mtx")}</button>` : html`<button class=${'layer' + (n === b ? ' on' : '')} style="flex:1 1 0;min-height:0;height:auto" onClick=${() => this.goBank(n)}><i style=${`background:${bankCol(n)};opacity:${n === b ? 1 : 0.7};box-shadow:${n === b ? '0 0 8px ' + bankCol(n) : 'none'}`}></i>${l.replace("Matrix", "Mtx")}</button>`)}
         </div>
         <div class="wood" style="width:18px;flex:none;box-shadow:inset 2px 0 4px rgba(0,0,0,.5)"></div>
       </div>
@@ -1925,7 +1927,7 @@ class App extends Component {
     this.setState({ sof: k, bank, pk: Array.from({ length: 9 }, () => [0, 0]) });
   }
   sofBtn() {
-    const on = this.state.sofOn, n = NATIVE ? 5 : 6, navW = 66 + 60 * (n - 1) + 6 * (n - 1), W = 140;
+    const on = this.state.sofOn, n = NATIVE ? 5 : 6, navW = 66 + 60 * (n - 1) + 6 * (n - 1), W = LCW;
     const left = DW - 26 - W;   /* exactly over the layer column */
     return html`<button onClick=${() => { if (this.state.mgOn) this.setState({ mgOn: false }); this.sofToggle(); }} aria-pressed=${String(on)} aria-label=${on ? 'Leave sends on faders' : 'Sends on faders'}
       style=${`position:absolute;top:5px;left:${left}px;width:${W}px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
@@ -1938,7 +1940,7 @@ class App extends Component {
   mgBtn() {
     const on = !!this.state.mgOn, mv = this.state.monv || {}, any = [1, 2, 3, 4, 5, 6, 7, 8].some(k => +mv[`/mgrp/${k}/mute`] === 1);
     return html`<button onClick=${() => { const o = !this.state.mgOn; this.setState({ mgOn: o }); if (o && this.isLinked()) this.reqG(['/mgrp/']); }} aria-pressed=${String(on)} aria-label=${on ? 'Close mute groups' : 'Mute groups'}
-      style=${`position:absolute;top:5px;left:${DW - 26 - 140 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+      style=${`position:absolute;top:5px;left:${DW - 26 - LCW - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
         font-weight:800;font-size:9px;letter-spacing:.08em;transition:box-shadow .3s,background .3s;
         ${on ? 'background:radial-gradient(ellipse at 50% 40%,#5a2018,#2a110d 75%);color:#ffd0c8;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(255,107,90,.55)'
              : any ? 'background:#2a1513;color:#ffb0a8;border:1.5px solid #d0392b;box-shadow:0 0 10px rgba(208,57,43,.5)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:#ff5a4a;border:1.5px solid #c0392b'}`}>
@@ -2031,13 +2033,13 @@ class App extends Component {
   /* routing: a framed button next to MUTE */
   rtBtn() {
     return html`<button onClick=${() => this.setState({ screen: 'routing' })} aria-label="Routing"
-      style=${`position:absolute;top:5px;left:${DW - 26 - 140 - 6 - 60 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+      style=${`position:absolute;top:5px;left:${DW - 26 - LCW - 6 - 60 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
         font-weight:800;font-size:9px;letter-spacing:.06em;background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a`}>
       <span style="width:20px;height:20px;display:flex">${IC.route}</span>ROUTING</button>`;
   }
   mgRow() {
     const st = this.state, on = !!st.mgOn, mv = st.monv || {};
-    return html`<div style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:3;
+    return html`<div style=${`position:absolute;left:30px;right:${26 + LCW + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;z-index:3;
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .45s cubic-bezier(.2,.8,.2,1),opacity .3s;${on ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       <div style="display:flex;gap:6px;flex:none;margin-right:6px">${this.prBtns()}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8].map(k => { const P = `/mgrp/${k}/mute`, m = +mv[P] === 1, nm = String(mv[`/mgrp/${k}/name`] || '').trim();
@@ -2051,7 +2053,7 @@ class App extends Component {
   /* the standing sends column (setting): 10 squares one above the other, scroll for the rest; same taps as the sends row */
   sendCol() {
     const st = this.state, on = st.sofOn;
-    return html`<div class="sendcol" aria-label="Sends" style="width:67px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y">
+    return html`<div class="sendcol" aria-label="Sends" style=${`width:${(LCW - 6) / 2}px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y`}>
       ${[...Array(24).keys()].map(k => { const sel = on && k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
         return html`<button onClick=${() => { if (sel) this.sofToggle(); else if (on) { this.setState({ mgOn: false }); this.sofPick(k); } else this.setState({ mgOn: false, sof: k }, () => this.sofToggle()); }} aria-pressed=${String(sel)} aria-label=${'Sends to ' + this.busLabel(k)}
           style=${`flex:0 0 calc((100% - 45px) / 10);min-height:40px;border-radius:7px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 4px 0 8px;text-align:left;position:relative;overflow:hidden;
@@ -2068,7 +2070,7 @@ class App extends Component {
       onPointerMove: e => { const d = this.rowDr; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 5) d.moved = true; if (d.moved) e.currentTarget.scrollLeft = d.sl - dx / (this.dims().s || 1); },
       onPointerUp: () => { setTimeout(() => { this.rowDr = null; }, 0); }, onPointerLeave: () => { this.rowDr = null; }
     };
-    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + 140 + 6 + 60 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
+    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + LCW + 6 + 60 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${on && !st.mgOn ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       ${ks.map(k => { const sel = k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
         return html`<button onClick=${() => { if (this.rowDr && this.rowDr.moved) return; if (sel) this.sofToggle(); else this.sofPick(k); }} aria-pressed=${String(sel)}
