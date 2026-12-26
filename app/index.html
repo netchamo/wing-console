@@ -811,7 +811,7 @@ class App extends Component {
     /* FX DEQ3 on screen: its controls follow the desk, and changes on the graph go back to them */
     { const fn = this.fdeqOn(st), fw = this.fdeqOn(ps);
       if (fn) { if (fw !== fn || ps.monv !== st.monv) this.fdeqPull(fn, fw !== fn); else if (ps.fdeq.bands !== st.fdeq.bands && st.fdeq.bands !== this.fdeqRead && st.fdeq.n === fn) this.fdeqPush(fn); } }
-    if (st.sofOn && !ps.sofOn) setTimeout(() => { const r = document.querySelector('.sofrow'), b = r && r.children[st.sof]; if (b) r.scrollLeft = Math.max(0, b.offsetLeft - 140); }, 30);
+    if (st.sofOn && !ps.sofOn) setTimeout(() => { const r = document.querySelector('.sofrow'), b = r && r.children[st.sof]; if (b && (b.offsetLeft < r.scrollLeft || b.offsetLeft + b.offsetWidth > r.scrollLeft + r.clientWidth)) r.scrollLeft = Math.max(0, b.offsetLeft - 140); }, 30);
     if (st.eqCh !== ps.eqCh || st.eq.bands.length !== EQ_IDS(st.eqCh).length) { const nb = this.eqBands(st.eqCh, st.eq.bands); if (nb !== st.eq.bands) this.setState(s0 => ({ eq: { ...s0.eq, bands: this.eqBands(s0.eqCh, s0.eq.bands), sel: Math.min(s0.eq.sel, EQ_IDS(s0.eqCh).length - 1) } })); }
     if (this.isLinked()) {
       const chOpen = !['main', 'rec', 'routing', 'bus', 'settings', 'mon', 'fx', 'osc', 'lib', 'dca'].includes(st.screen);
@@ -1850,8 +1850,8 @@ class App extends Component {
         </div>
         ${this.sofRow()}
         ${this.mgRow()}
-        ${!st.sofOn && this.mgBtn()}
-        ${!st.sofOn && this.rtBtn()}
+        ${this.mgBtn()}
+        ${this.rtBtn()}
         ${this.sofBtn()}
       </header>
       <div style="flex:1;min-height:0;display:flex;gap:8px;padding:16px 0 14px">
@@ -1941,7 +1941,7 @@ class App extends Component {
     const on = !!this.state.mgOn, mv = this.state.monv || {}, any = [1, 2, 3, 4, 5, 6, 7, 8].some(k => +mv[`/mgrp/${k}/mute`] === 1);
     return html`<button onClick=${() => { const o = !this.state.mgOn; this.setState({ mgOn: o }); if (o && this.isLinked()) this.reqG(['/mgrp/']); }} aria-pressed=${String(on)} aria-label=${on ? 'Close mute groups' : 'Mute groups'}
       style=${`position:absolute;top:5px;left:${DW - 26 - LCW - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
-        font-weight:800;font-size:9px;letter-spacing:.08em;transition:box-shadow .3s,background .3s;
+        font-weight:800;font-size:9px;letter-spacing:.08em;transition:box-shadow .3s,background .3s,opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);${this.state.sofOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none;' : ''}
         ${on ? 'background:radial-gradient(ellipse at 50% 40%,#5a2018,#2a110d 75%);color:#ffd0c8;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(255,107,90,.55)'
              : any ? 'background:#2a1513;color:#ffb0a8;border:1.5px solid #d0392b;box-shadow:0 0 10px rgba(208,57,43,.5)' : 'background:linear-gradient(180deg,#2e2924,#1a1714);color:#ff5a4a;border:1.5px solid #c0392b'}`}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>MUTE</button>`;
@@ -2034,7 +2034,7 @@ class App extends Component {
   rtBtn() {
     return html`<button onClick=${() => this.setState({ screen: 'routing' })} aria-label="Routing"
       style=${`position:absolute;top:5px;left:${DW - 26 - LCW - 6 - 60 - 6 - 60}px;width:60px;height:46px;z-index:2;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
-        font-weight:800;font-size:9px;letter-spacing:.06em;background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a`}>
+        font-weight:800;font-size:9px;letter-spacing:.06em;background:linear-gradient(180deg,#2e2924,#1a1714);color:var(--brass-hi);border:1.5px solid #8a6a3a;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);${this.state.sofOn ? 'opacity:0;transform:translateX(-40px);pointer-events:none;' : ''}`}>
       <span style="width:20px;height:20px;display:flex">${IC.route}</span>ROUTING</button>`;
   }
   mgRow() {
@@ -2074,11 +2074,11 @@ class App extends Component {
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${on && !st.mgOn ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       ${ks.map(k => { const sel = k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
         return html`<button onClick=${() => { if (this.rowDr && this.rowDr.moved) return; if (sel) this.sofToggle(); else this.sofPick(k); }} aria-pressed=${String(sel)}
-          style=${`flex:none;width:104px;height:44px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:0 9px;text-align:left;position:relative;overflow:hidden;
-            ${sel ? `background:${col}33;border:1.5px solid ${col};box-shadow:0 0 12px ${col}88,inset 0 0 10px ${col}55` : 'background:#161412;border:1px solid #302b25'}`}>
+          style=${`flex:none;width:80px;height:44px;border-radius:7px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 5px 0 9px;text-align:left;position:relative;overflow:hidden;
+            ${sel ? `background:${col}33;border:1px solid ${col};box-shadow:0 0 10px ${col}77,inset 0 0 8px ${col}44` : 'background:#161412;border:1px solid #5e4a2c'}`}>
           <i style=${`position:absolute;left:0;top:0;bottom:0;width:4px;background:${ch && ch.color || col}`}></i>
-          <span style=${`font-size:10px;font-weight:700;letter-spacing:.14em;color:${col}`}>${k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15)}</span>
-          <span style=${`max-width:100%;font-size:15px;font-weight:700;color:${sel ? '#fff3dc' : '#e9dcc2'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${this.busLabel(k)}</span></button>`; })}
+          <span style=${`font-size:9px;font-weight:700;letter-spacing:.1em;color:${col}`}>${k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15)}</span>
+          <span style=${`max-width:100%;font-size:13px;font-weight:700;color:${sel ? '#fff3dc' : '#e9dcc2'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${this.busLabel(k)}</span></button>`; })}
     </div>`;
   }
   /* ===================== monitor outputs: phones (1) and speakers (2) ===================== */
