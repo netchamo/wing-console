@@ -1,0 +1,14 @@
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1180, height: 640 } }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('http://127.0.0.1:8765/index.html'); await p.waitForTimeout(900);
+await p.evaluate(() => { __wingNative([{ type: 'osc', address: '/ch/1/fdr', args: [0, 0.7, -5] }, { type: 'nativeOpen' }]); });
+await p.evaluate(() => __app.setLive(true)); await p.waitForTimeout(1800);
+await p.evaluate(() => { calls.length = 0; __app.setPref({ sendCol: true }); }); await p.waitForTimeout(500);
+await p.click('button[aria-label^="Sends to "] >> nth=3'); await p.waitForTimeout(600);
+const a = await p.evaluate(() => [__app.state.sofOn, __app.state.sof]);
+await p.click('button[aria-label^="Sends to "] >> nth=3'); await p.waitForTimeout(600);
+const b2 = await p.evaluate(() => __app.state.sofOn);
+await p.evaluate(() => __app.setState({ screen: 'dyn', dynSlot: 'gate', eqCh: 1, gate: { ...__app.state.gate, fs: true } })); await p.waitForTimeout(600);
+const g = await p.evaluate(() => !!document.querySelector('button.fader'));
+await p.evaluate(() => __app.setState({ screen: 'main' })); await p.waitForTimeout(600);
+console.log('pick', a, 'retap off', !b2, 'gate fs fader', g, 'sent', JSON.stringify(await p.evaluate(() => calls.filter(c => c[0] === 'setNative' || c[0] === 'set'))), errs); await b.close();

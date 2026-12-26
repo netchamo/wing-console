@@ -1759,7 +1759,7 @@ class App extends Component {
     const marks = [[1,'+10'],[0.875,'+5'],[0.75,'0'],[0.625,'-5'],[0.5,'-10'],[0.375,'-20'],[0.25,'-30'],[0.125,'-50'],[0,'-∞']]
       .map(m => { const c = Math.round((1 - m[0]) * T + 22); return { label: m[1], top: c - 7, tick: c }; });
     const segs = lv => { const o = []; for (let s = 17; s >= 0; s--) { const lit = lv > s / 18; o.push(s >= 16 ? (lit ? '#e0513f' : '#2f1714') : s >= 12 ? (lit ? '#e8a33d' : '#2f2414') : (lit ? '#62b85c' : '#16261a')); } return o; };
-    const SO = st.sofOn, SK = st.sof, TI = sofIdx(SK), tcol = SK < 16 ? '#c9a25a' : '#4fc9b7', MS = st.prefs.mainStrip ?? 48, SI = !!st.prefs.showIcons;
+    const SO = st.sofOn, SK = st.sof, TI = sofIdx(SK), tcol = SK < 16 ? '#c9a25a' : '#4fc9b7', MS = st.prefs.mainStrip ?? 48, SI = !!st.prefs.showIcons, SC = !!st.prefs.sendCol;
     const lpDown = fn => { this.lpDone = false; clearTimeout(this.lpT); this.lpT = setTimeout(() => { this.lpDone = true; fn(); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }, 480); };
     const lpEnd = () => clearTimeout(this.lpT);
     const strip = (i, c0, j, isMain, tgt) => { const snd = SO && !tgt && i >= 0, c = snd ? { ...c0, v: c0.sends[SK] || 0, mute: (c0.sendOn || [])[SK] === false, pan: SK < 16 ? ((c0.sendPan || [])[SK] || 0) : 0 } : c0;
@@ -1767,7 +1767,7 @@ class App extends Component {
       let mgHit = false; if (i >= 0 && i < 48) { try { const cf0 = this.grpOf(i), mv = st.monv || {}; mgHit = !!(cf0 && ((cf0.mg && cf0.mg.some((on, k) => on && +mv[`/mgrp/${k + 1}/mute`] === 1)) || (cf0.dca && cf0.dca.some((on, k) => on && +mv[`/dca/${k + 1}/mute`] === 1)))); } catch (_) {} }
       const mgSt = st.prefs.mgShow || 'orange';
       return html`
-      <div class="strip" style=${tgt ? `margin-left:8px;border-color:${tcol};box-shadow:0 0 14px ${tcol}55` : isMain ? 'margin-left:8px;border-color:#6a5232' : ''}>
+      <div class="strip" style=${(isMain && SC ? 'flex:.8 1 0;' : '') + (tgt ? `margin-left:8px;border:3px solid ${tcol};box-shadow:0 0 5px ${tcol}44` : isMain ? 'margin-left:8px;border:3px solid #7a5e36;box-shadow:none' : '')}>
         <button class="cname" style=${'background:' + (tgt ? tcol + ';font-size:15px;letter-spacing:.02em;color:#121110' : isMain ? (i >= 65 && i < 73 ? '#4fc9b7' : '#d9b56a') + ';font-size:15px;letter-spacing:.02em' : c.color) + (SI ? ';height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 4px 3px' : '')} aria-label=${'Open ' + (i === -1 ? st.chans[48].name : c.name) + '. Hold to ' + (isMain ? 'choose this fader' : 'edit name')}
           onPointerDown=${e => { if (SI && !isMain && !tgt) this.swDown(e); if (tgt) return; if (isMain) lpDown(() => this.setState({ mainPick: true })); else if (i >= 0 && i < 48) lpDown(() => this.setState({ nameEdit: { i } })); }} onPointerMove=${e => { if (this.swMove(e)) lpEnd(); }} onPointerUp=${e => { lpEnd(); this.swUp(e); }} onPointerCancel=${e => { lpEnd(); this.swUp(e, true); }} onPointerLeave=${lpEnd}
           onClick=${() => { if (this.swEat) { this.swEat = false; return; } if (this.lpDone) { this.lpDone = false; return; } const s0 = i === -1 ? 48 : i, last = this.state.lastTab, ok = s0 < 48 || ['home', 'eq', 'dyn'].includes(last);
@@ -1840,9 +1840,8 @@ class App extends Component {
         <div class="wood" style="width:18px;flex:none;box-shadow:inset -2px 0 4px rgba(0,0,0,.5)"></div>
         <div style="flex:1;min-width:0;display:flex;gap:6px">
           <div style="flex:8 1 0;min-width:0;overflow:hidden;display:flex"><div class="bankmove" style="flex:1;min-width:0;display:flex;gap:6px;will-change:transform">${bankStrips}</div></div>
-          ${strips}</div>
+          ${strips}${SC && this.sendCol()}</div>
         <div style=${`width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:10px;transition:box-shadow .45s,background .45s,outline-color .45s;outline:1.5px solid ${SO ? tcol : 'transparent'};outline-offset:3px;${SO ? `box-shadow:0 0 22px ${tcol}66,inset 0 0 26px ${tcol}22;background:${tcol}10` : ''}`}>
-          <span style=${`font-size:11px;letter-spacing:.16em;color:${SO ? tcol : '#b8a78a'};text-transform:uppercase;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:${SO ? 700 : 400}`}>${SO ? 'Sends → ' + this.busLabel(SK) : 'Layers'}</span>
           ${st.prefs.layerGrid ? html`<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px">${banks.map((l, n) => { const off = SO && (SK < 16 ? n > 7 : n === 8 || n > 9), on = n === b && !off, [k1, k2] = l.replace('Matrix', 'Mtx').split(' ');
             return html`<button class=${'layer' + (on ? ' on' : '')} disabled=${off} aria-label=${l} onClick=${() => this.goBank(n)}
               style=${`height:auto;padding:4px 2px;flex-direction:column;justify-content:center;gap:2px;position:relative;overflow:hidden;${off ? 'opacity:.25;cursor:default' : ''}`}>
@@ -1902,11 +1901,11 @@ class App extends Component {
   /* ---------- sends on faders: the top row turns into bus/matrix picks ---------- */
   sofToggle() {
     const st = this.state, on = !st.sofOn;
-    const bank = on && st.sof < 16 && st.bank > 5 ? 0 : on && st.bank === 8 ? 0 : st.bank;
+    const bank = on && st.sof < 16 && st.bank > 5 ? 0 : on && (st.bank === 8 || st.bank > 9) ? 0 : st.bank;
     this.setState({ sofOn: on, bank, lv: Array.from({ length: 9 }, () => [0, 0]), pk: Array.from({ length: 9 }, () => [0, 0]) });
   }
   sofPick(k) {
-    const st = this.state, bank = k < 16 && st.bank > 5 ? 0 : k >= 16 && st.bank === 8 ? 0 : st.bank;
+    const st = this.state, bank = k < 16 && st.bank > 5 ? 0 : k >= 16 && (st.bank === 8 || st.bank > 9) ? 0 : st.bank;
     this.setState({ sof: k, bank, pk: Array.from({ length: 9 }, () => [0, 0]) });
   }
   sofBtn() {
@@ -2031,6 +2030,19 @@ class App extends Component {
             ${m ? 'background:#d0392b;color:#fff6ee;border:1.5px solid #ff6b5a;box-shadow:0 0 14px rgba(208,57,43,.6)' : 'background:#2a1513;color:#e0a59c;border:1px solid #5a2a24'}`}>
           <span style="font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.85">MUTE ${k}</span>
           <span style="max-width:100%;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm || (m ? 'MUTED' : 'GROUP ' + k)}</span></button>`; })}
+    </div>`;
+  }
+  /* the standing sends column (setting): 10 squares one above the other, scroll for the rest; same taps as the sends row */
+  sendCol() {
+    const st = this.state, on = st.sofOn;
+    return html`<div class="sendcol" aria-label="Sends" style="width:92px;flex:none;display:flex;flex-direction:column;gap:5px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;padding:0 1px">
+      ${[...Array(24).keys()].map(k => { const sel = on && k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
+        return html`<button onClick=${() => { if (sel) this.sofToggle(); else if (on) { this.setState({ mgOn: false }); this.sofPick(k); } else this.setState({ mgOn: false, sof: k }, () => this.sofToggle()); }} aria-pressed=${String(sel)} aria-label=${'Sends to ' + this.busLabel(k)}
+          style=${`flex:0 0 calc((100% - 45px) / 10);min-height:40px;border-radius:7px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 6px 0 9px;text-align:left;position:relative;overflow:hidden;
+            ${sel ? `background:${col}33;border:1.5px solid ${col};box-shadow:0 0 8px ${col}77,inset 0 0 8px ${col}44` : 'background:#161412;border:1px solid #302b25'}`}>
+          <i style=${`position:absolute;left:0;top:0;bottom:0;width:4px;background:${ch && ch.color || col}`}></i>
+          <span style=${`font-size:9px;font-weight:700;letter-spacing:.12em;color:${col}`}>${k < 16 ? 'BUS ' + (k + 1) : 'MTX ' + (k - 15)}</span>
+          <span style=${`max-width:100%;font-size:13px;font-weight:700;color:${sel ? '#fff3dc' : '#e9dcc2'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`}>${this.busLabel(k)}</span></button>`; })}
     </div>`;
   }
   sofRow() {
@@ -6263,6 +6275,18 @@ class App extends Component {
           </div>
         </section>
         <section class="sec" style="gap:12px;padding:16px">
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">פיידר המאסטר במסך הראשי</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center">אפשר להצר את פיידר המאסטר ולקבל במקום שמתפנה עמודה קבועה של ריבועי שליחות, בלי ללחוץ על SENDS כדי לבחור.</span>
+          <div style="display:flex;gap:12px">
+            ${(() => { const pic = col => html`<span style="width:66px;height:46px;display:flex;gap:3px">
+                <span style=${`flex:${col ? 0.7 : 1};border-radius:2px;border:2px solid #7a5e36;background:#1a1714;position:relative`}><span style="position:absolute;left:45%;top:5px;bottom:5px;width:2px;background:#4a4036"></span><span style="position:absolute;left:25%;right:25%;top:16px;height:6px;border-radius:1px;background:#d9cdb3"></span></span>
+                ${col && html`<span style="width:16px;display:flex;flex-direction:column;gap:2px">${[1, 0, 0, 0, 0, 0].map(o => html`<span style=${`flex:1;border-radius:1px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`}
+                <span style="width:18px;display:grid;grid-template-columns:1fr 1fr;gap:2px">${[0, 0, 0, 0, 0, 0].map(() => html`<span style="border-radius:1px;border:1px solid #4a4036;background:#1a1714"></span>`)}</span></span>`;
+              return html`${opt(!P.sendCol, 'רחב', 'כמו היום. השליחות נפתחות בכפתור SENDS.', () => this.setPref({ sendCol: false }), pic(false))}
+                ${opt(!!P.sendCol, 'צר, עם עמודת שליחות', '10 ריבועי שליחות אחד מעל השני (גוללים לשאר), תמיד על המסך.', () => this.setPref({ sendCol: true }), pic(true))}`; })()}
+          </div>
+        </section>
+        <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">כפתורי השכבות במסך הראשי</span>
           <span style="font-size:15px;color:#9b927f;text-align:center">הכפתורים מימין שמחליפים בין ערוצים 1–8, 9–16 וכו'.</span>
           <div style="display:flex;gap:12px">
@@ -6754,12 +6778,17 @@ class App extends Component {
   /* other channel screens keep the channel fader at the right */
   /* a pop opened inside withStrip lives in the box under the channel header: 52 px less room */
   popCut() { return this.capHdr ? 52 : 0; }
-  withStrip(Hd, content) {
+  withStrip(Hd, content, always = false) {
     /* the channel's own header stays full width; the screen under it shrinks a little so the channel fader fits at the right, exactly as on Home */
     const W = DW - 14 - 10 - 112, k = W / DW, A = Hd - 52, H2 = Math.round(A / k + 52);
     this.capHdr = true; this.hdrOut = null;
     let body; try { body = content(H2); } finally { this.capHdr = false; }
     const hdr = this.hdrOut; this.hdrOut = null;
+    if (!hdr && always) { const H3 = Math.round(Hd / k), b3 = content(H3);
+      return html`<div style=${`height:${Hd}px;flex:none;display:flex;gap:10px;padding-right:14px`}>
+        <div style=${`width:${W}px;height:${Hd}px;flex:none;position:relative;overflow:hidden`}>
+          <div style=${`position:absolute;left:0;top:0;width:${DW}px;height:${H3}px;transform:scale(${k});transform-origin:0 0;display:flex;flex-direction:column`}>${b3}</div></div>
+        <div style="display:flex;padding:10px 0">${this.chanStrip(Hd)}</div></div>`; }
     if (!hdr) return content(Hd);
     return html`${hdr}<div style=${`height:${A}px;flex:none;display:flex;gap:10px;padding-right:14px`}>
       <div style=${`width:${W}px;height:${A}px;flex:none;position:relative;overflow:hidden`}>
@@ -7812,7 +7841,7 @@ class App extends Component {
           ${st.gainFine && this.renderGainFine(Hd)}
           <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fxkg" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#5a5248"/><stop offset=".55" stop-color="#2a2520"/><stop offset="1" stop-color="#14110e"/></radialGradient></defs></svg>
           ${st.infoPop && st.screen === 'dyn' && this.renderInfo(Hd)}
-          ${st.screen === 'main' ? this.renderMain(Hd) : st.screen === 'config' ? this.renderConfig(Hd) : st.screen === 'home' ? this.renderHome(Hd) : st.screen === 'dyn' ? this.withStrip(Hd, H => this.renderDyn(H)) : st.screen === 'chain' ? this.withStrip(Hd, H => this.renderChain(H)) : st.screen === 'rec' ? this.renderRec(Hd) : st.screen === 'settings' ? this.renderSettings(Hd) : st.screen === 'sends' ? this.withStrip(Hd, H => this.renderSendsTab(H)) : st.screen === 'routing' ? this.renderRouting(Hd) : st.screen === 'mon' ? this.renderMon(Hd) : st.screen === 'fx' ? this.renderFx(Hd) : st.screen === 'fxed' && st.fxEd ? this.renderFxEd(Hd) : st.screen === 'ins' ? this.withStrip(Hd, H => this.renderIns(H)) : st.screen === 'osc' ? this.renderOsc(Hd) : st.screen === 'lib' ? this.renderLib(Hd) : st.screen === 'bus' ? this.renderBus(Hd) : st.screen === 'dca' ? this.renderDcaHome(Hd) : (this.ek = 'eq', this.withStrip(Hd, H => this.renderEQ(H)))}
+          ${st.screen === 'main' ? this.renderMain(Hd) : st.screen === 'config' ? this.renderConfig(Hd) : st.screen === 'home' ? this.renderHome(Hd) : st.screen === 'dyn' ? this.withStrip(Hd, H => this.renderDyn(H), true) : st.screen === 'chain' ? this.withStrip(Hd, H => this.renderChain(H)) : st.screen === 'rec' ? this.renderRec(Hd) : st.screen === 'settings' ? this.renderSettings(Hd) : st.screen === 'sends' ? this.withStrip(Hd, H => this.renderSendsTab(H)) : st.screen === 'routing' ? this.renderRouting(Hd) : st.screen === 'mon' ? this.renderMon(Hd) : st.screen === 'fx' ? this.renderFx(Hd) : st.screen === 'fxed' && st.fxEd ? this.renderFxEd(Hd) : st.screen === 'ins' ? this.withStrip(Hd, H => this.renderIns(H)) : st.screen === 'osc' ? this.renderOsc(Hd) : st.screen === 'lib' ? this.renderLib(Hd) : st.screen === 'bus' ? this.renderBus(Hd) : st.screen === 'dca' ? this.renderDcaHome(Hd) : (this.ek = 'eq', this.withStrip(Hd, H => this.renderEQ(H)))}
         </div>
         ${!st.started && html`
           <div class="overlay" dir="rtl">
