@@ -1834,8 +1834,8 @@ class App extends Component {
         </div>
         ${this.sofRow()}
         ${this.mgRow()}
-        ${this.mgBtn()}
-        ${this.rtBtn()}
+        ${!st.sofOn && this.mgBtn()}
+        ${!st.sofOn && this.rtBtn()}
         ${this.sofBtn()}
       </header>
       <div style="flex:1;min-height:0;display:flex;gap:8px;padding:16px 0 14px">
@@ -2054,7 +2054,7 @@ class App extends Component {
       onPointerMove: e => { const d = this.rowDr; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 5) d.moved = true; if (d.moved) e.currentTarget.scrollLeft = d.sl - dx / (this.dims().s || 1); },
       onPointerUp: () => { setTimeout(() => { this.rowDr = null; }, 0); }, onPointerLeave: () => { this.rowDr = null; }
     };
-    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + LCW + 6 + 60 + 6 + 60 + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
+    return html`<div class="sofrow" ...${drag} style=${`position:absolute;left:30px;right:${26 + LCW + 8}px;top:0;bottom:0;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;
         background:linear-gradient(180deg,#2b2723,#1a1815);transition:clip-path .55s cubic-bezier(.2,.8,.2,1),opacity .3s;${on && !st.mgOn ? 'clip-path:inset(0 0 0 0);opacity:1' : 'clip-path:inset(0 0 0 100%);opacity:.4;pointer-events:none'}`}>
       ${ks.map(k => { const sel = k === st.sof, col = k < 16 ? '#c9a25a' : '#4fc9b7', ch = st.chans[sofIdx(k)];
         return html`<button onClick=${() => { if (this.rowDr && this.rowDr.moved) return; if (sel) this.sofToggle(); else this.sofPick(k); }} aria-pressed=${String(sel)}
@@ -6277,15 +6277,15 @@ class App extends Component {
           </div>
         </section>
         <section class="sec" style="gap:12px;padding:16px">
-          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">פיידר המאסטר במסך הראשי</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">אפשר להצר את פיידר המאסטר ולקבל במקום שמתפנה עמודה קבועה של ריבועי שליחות, בלי ללחוץ על SENDS כדי לבחור.</span>
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">שורת כפתורי SENDS במסך הראשי</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center">אפשר להציג עמודה קבועה של ריבועי שליחות ליד השכבות, כדי לבחור באס בלי ללחוץ קודם על SENDS.</span>
           <div style="display:flex;gap:12px">
             ${(() => { const pic = col => html`<span style="width:66px;height:46px;display:flex;gap:3px">
                 <span style=${`flex:${col ? 0.7 : 1};border-radius:2px;border:2px solid #7a5e36;background:#1a1714;position:relative`}><span style="position:absolute;left:45%;top:5px;bottom:5px;width:2px;background:#4a4036"></span><span style="position:absolute;left:25%;right:25%;top:16px;height:6px;border-radius:1px;background:#d9cdb3"></span></span>
                 ${col && html`<span style="width:16px;display:flex;flex-direction:column;gap:2px">${[1, 0, 0, 0, 0, 0].map(o => html`<span style=${`flex:1;border-radius:1px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`}
                 <span style="width:18px;display:grid;grid-template-columns:1fr 1fr;gap:2px">${[0, 0, 0, 0, 0, 0].map(() => html`<span style="border-radius:1px;border:1px solid #4a4036;background:#1a1714"></span>`)}</span></span>`;
-              return html`${opt(!P.sendCol, 'רחב', 'כמו היום. השליחות נפתחות בכפתור SENDS.', () => this.setPref({ sendCol: false }), pic(false))}
-                ${opt(!!P.sendCol, 'צר, עם עמודת שליחות', '10 ריבועי שליחות אחד מעל השני (גוללים לשאר), תמיד על המסך.', () => this.setPref({ sendCol: true }), pic(true))}`; })()}
+              return html`${opt(!P.sendCol, 'רק בכפתור SENDS', 'השליחות נפתחות בשורה העליונה בלחיצה על SENDS.', () => this.setPref({ sendCol: false }), pic(false))}
+                ${opt(!!P.sendCol, 'עמודה קבועה על המסך', '10 ריבועי שליחות אחד מעל השני (גוללים לשאר), תמיד על המסך.', () => this.setPref({ sendCol: true }), pic(true))}`; })()}
           </div>
         </section>
         <section class="sec" style="gap:12px;padding:16px">
