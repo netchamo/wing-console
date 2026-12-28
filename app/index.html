@@ -1775,7 +1775,7 @@ class App extends Component {
 
   renderMain(Hd) {
     const st = this.state, b = st.bank;
-    const MSS = !!this.state.prefs.msStack, FH = Math.round(Hd - 232 - (this.state.prefs.showIcons ? 28 : 0) - (MSS ? 12 : 0)), T = FH - 44;
+    const NS = !!this.state.prefs.noSolo, MSS = !NS && !!this.state.prefs.msStack, DBIN = MSS || NS, FH = Math.round(Hd - 232 - (this.state.prefs.showIcons ? 28 : 0) - (MSS ? 12 : 0) + (NS ? 20 : 0)), T = FH - 44;
     const marks = [[1,'+10'],[0.875,'+5'],[0.75,'0'],[0.625,'-5'],[0.5,'-10'],[0.375,'-20'],[0.25,'-30'],[0.125,'-50'],[0,'-∞']]
       .map(m => { const c = Math.round((1 - m[0]) * T + 22); return { label: m[1], top: c - 7, tick: c }; });
     const segs = lv => { const o = []; for (let s = 17; s >= 0; s--) { const lit = lv > s / 18; o.push(s >= 16 ? (lit ? '#e0513f' : '#2f1714') : s >= 12 ? (lit ? '#e8a33d' : '#2f2414') : (lit ? '#62b85c' : '#16261a')); } return o; };
@@ -1807,23 +1807,23 @@ class App extends Component {
               : mgHit && mgSt === 'red' ? 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a;box-shadow:0 0 12px rgba(208,57,43,.55)'
               : mgHit && mgSt === 'blink' ? 'border:1px solid #ff6b5a'
               : mgHit ? 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e;box-shadow:0 0 9px rgba(233,140,40,.45)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>MUTE</button>`}
-          ${!isMain && html`<button onClick=${() => this.upd(i, { solo: !c.solo })} aria-pressed=${String(c.solo)}
+          ${!isMain && !NS && html`<button onClick=${() => this.upd(i, { solo: !c.solo })} aria-pressed=${String(c.solo)}
             style=${c.solo ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : 'background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a'}>SOLO</button>`}
         </div>
-        ${!MSS && html`<div class="dbr">${dbText(c.v)}</div>`}
+        ${!DBIN && html`<div class="dbr">${dbText(c.v)}</div>`}
         <button class="fader" style=${'height:' + FH + 'px'} aria-label=${'Fader ' + dbText(c.v) + ' dB'}
           onPointerDown=${e => this.faderDown(i, e, T, FH)} onPointerMove=${e => this.faderMove(e)} onPointerUp=${() => this.faderUp()} onPointerCancel=${() => this.faderUp()}>${this.fwOv(i)}
           ${marks.map(m => html`<span class="mk" style=${'top:' + m.top + 'px'}>${m.label}</span><span class="tk" style=${'top:' + m.tick + 'px'}></span>`)}
           <span class="slot"></span>
           ${this.mtr(st.lv[j][0], st.lv[j][1], T, st.pk[j][0], st.pk[j][1])}
           <span class="cap" style=${'top:' + Math.round((1 - c.v) * T) + 'px'}></span>
-          ${MSS && html`<span class="dbr" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${dbText(c.v)}</span>`}
+          ${DBIN && html`<span class="dbr" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${dbText(c.v)}</span>`}
         </button>
       </div>`; };
     const strips = [];
     for (let j = 0; j < 8; j++) { const s0 = bankIdx(b, j);
       strips.push(s0 < -1 || (SO && (SK < 16 ? s0 === 48 || s0 >= 65 || s0 === TI : s0 >= 65 && s0 <= 72)) ? html`<div style="flex:1 1 0;min-width:0"></div>` : s0 === 48 ? (SO ? strip(48, { ...st.chans[48], color: '#d9b56a' }, j, false) : strip(-1, { ...st.main, name: st.chans[48].name, color: '#d9b56a' }, j, false)) : strip(s0, st.chans[s0], j, false)); }
-    if (b >= 10) for (let j = 0; j < 8; j++) strips[j] = this.dcaStrip((b - 10) * 8 + j, { FH, T, marks, MSS, SI });
+    if (b >= 10) for (let j = 0; j < 8; j++) strips[j] = this.dcaStrip((b - 10) * 8 + j, { FH, T, marks, MSS, SI, NS, DBIN });
     const bankStrips = strips.splice(0, 8);
     strips.push(SO ? strip(TI, { ...st.chans[TI], name: this.busLabel(SK) }, 8, true, true) : MS === 48 ? strip(-1, st.main, 8, true) : strip(MS, st.chans[MS], 8, true));
     const banks = ['Ch 1–8','Ch 9–16','Ch 17–24','Ch 25–32','Ch 33–40','Aux 1–8','Bus 1–8','Bus 9–16','Matrix 1–8','Main 1–4','DCA 1–8','DCA 9–16'];
@@ -1977,7 +1977,7 @@ class App extends Component {
     const nv = clamp(f.start - dy / f.px * (f.fine ? this.fineSpd() : 1), 0, 1); this.monSet(`/dca/${f.k + 1}/fdr`, fdrDb(nv)); }
   dcaUp() { const f = this.dd; this.dd = null; this.fwEnd(); if (f && f.tap && !f.moved) this.dcaOpen(f.k); }
   dcaStrip(k, o) {
-    const st = this.state, d = this.dcaV(k), { FH, T, marks, MSS, SI } = o, nm = d.name || 'DCA ' + (k + 1), v = d.v ?? 0, mem = this.dcaMembers(k).length;
+    const st = this.state, d = this.dcaV(k), { FH, T, marks, MSS, SI, NS, DBIN } = o, nm = d.name || 'DCA ' + (k + 1), v = d.v ?? 0, mem = this.dcaMembers(k).length;
     return html`
       <div class="strip">
         <button class="cname" style=${'background:' + d.color + (SI ? ';height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 4px 3px' : '')} aria-label=${'Open DCA ' + (k + 1) + ' ' + nm}
@@ -1988,16 +1988,16 @@ class App extends Component {
         <div class="ms" style=${MSS ? 'flex-direction:column;height:64px' : ''}>
           <button onClick=${() => this.monSet(d.P + 'mute', d.mute ? 0 : 1)} aria-pressed=${String(d.mute)} aria-label=${'Mute DCA ' + (k + 1)}
             style=${d.mute ? 'background:#d0392b;color:#fff6ee;border:1px solid #4a2420;box-shadow:0 0 12px rgba(208,57,43,.55)' : 'background:#2a1513;color:#d48a80;border:1px solid #4a2420'}>MUTE</button>
-          <button onClick=${() => this.monSet(d.P + '$solo', d.solo ? 0 : 1)} aria-pressed=${String(d.solo)} aria-label=${'Solo DCA ' + (k + 1)}
-            style=${d.solo ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : 'background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a'}>SOLO</button>
+          ${!NS && html`<button onClick=${() => this.monSet(d.P + '$solo', d.solo ? 0 : 1)} aria-pressed=${String(d.solo)} aria-label=${'Solo DCA ' + (k + 1)}
+            style=${d.solo ? 'background:#e8b93a;color:#1a1405;border:1px solid #4a3d1a;box-shadow:0 0 12px rgba(232,185,58,.5)' : 'background:#2a2410;color:#d9bd6a;border:1px solid #4a3d1a'}>SOLO</button>`}
         </div>
-        ${!MSS && html`<div class="dbr">${d.v === undefined ? '—' : dbText(v)}</div>`}
+        ${!DBIN && html`<div class="dbr">${d.v === undefined ? '—' : dbText(v)}</div>`}
         <button class="fader" style=${'height:' + FH + 'px'} aria-label=${'DCA ' + (k + 1) + ' fader ' + dbText(v) + ' dB'}
           onPointerDown=${e => this.dcaDown(k, e, T, FH)} onPointerMove=${e => this.dcaMove(e)} onPointerUp=${() => this.dcaUp()} onPointerCancel=${() => { this.dd = null; this.fwEnd(); }}>${this.fwOv('dca' + k)}
           ${marks.map(m => html`<span class="mk" style=${'top:' + m.top + 'px'}>${m.label}</span><span class="tk" style=${'top:' + m.tick + 'px'}></span>`)}
           <span class="slot"></span>
           ${d.v !== undefined && html`<span class="cap" style=${'top:' + Math.round((1 - v) * T) + 'px'}></span>`}
-          ${MSS && html`<span class="dbr" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${d.v === undefined ? '—' : dbText(v)}</span>`}
+          ${DBIN && html`<span class="dbr" style="position:absolute;left:0;right:0;bottom:1px;pointer-events:none;font-size:12px;color:#e9dcc2">${d.v === undefined ? '—' : dbText(v)}</span>`}
         </button>
       </div>`;
   }
@@ -6259,7 +6259,7 @@ class App extends Component {
       <div dir="rtl" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 22px;font-family:'Heebo',sans-serif">
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">צד כפתור החזרה</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">בכל המסכים: באיזה צד כפתור החזרה למיקסר, ובמסכי הערוץ גם החיצים לערוץ הבא.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">בכל המסכים: באיזה צד כפתור החזרה למיקסר, ובמסכי הערוץ גם החיצים לערוץ הבא.</span>
           <div style="display:flex;gap:12px">
             ${[[false, 'חזרה מימין, חיצים משמאל'], [true, 'חזרה משמאל, חיצים מימין']].map(([sw, t]) => { const on = !!P.navSwap === sw;
               const arrows = html`<span style="display:flex;gap:4px">${['M15 5 L8 12 L15 19', 'M9 5 L16 12 L9 19'].map(d => html`<span style=${`width:34px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;border:1px solid ${on ? '#c9a25a' : '#5a5144'};color:${on ? '#f3c27a' : '#9b927f'}`}><svg width="16" height="16" viewBox="0 0 24 24"><path d=${d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`)}</span>`;
@@ -6274,8 +6274,20 @@ class App extends Component {
           </div>
         </section>
         <section class="sec" style="gap:12px;padding:16px">
+          <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">כפתור SOLO במסך הראשי</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">אפשר להסתיר את כפתור הסולו ולהשאיר רק את כפתור המיוט, כדי שהפיידר יהיה ארוך יותר. הרמה עוברת לתוך הפיידר.</span>
+          <div style="display:flex;gap:12px">
+            ${(() => { const pic = solo => html`<span style="width:44px;height:52px;display:flex;flex-direction:column;gap:3px">
+                <span style="height:9px;border-radius:2px;background:#2a1513;border:1px solid #d48a80"></span>
+                ${solo && html`<span style="height:9px;border-radius:2px;background:#2a2410;border:1px solid #d9bd6a"></span>`}
+                <span style="flex:1;position:relative;border-radius:2px;background:#1a1714;border:1px solid #4a4036"><span style="position:absolute;left:48%;top:3px;bottom:3px;width:2px;background:#4a4036"></span><span style="position:absolute;left:25%;right:25%;top:30%;height:6px;border-radius:1px;background:#d9cdb3"></span></span></span>`;
+              return html`${opt(!P.noSolo, 'מיוט וסולו', 'שני הכפתורים מעל הפיידר.', () => this.setPref({ noSolo: false }), pic(true))}
+                ${opt(!!P.noSolo, 'רק מיוט', 'פיידר ארוך יותר, בלי סולו במסך הראשי.', () => this.setPref({ noSolo: true }), pic(false))}`; })()}
+          </div>
+        </section>
+        <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">סמלים מעל שמות הערוצים</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">במסך הראשי, כל שם ערוץ הופך לריבוע עם סמל (תוף, מיקרופון, גיטרה...). נוח בטאבלט גדול. הפיידרים מתקצרים מעט. לחיצה ארוכה על שם ערוץ בוחרת סמל.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">במסך הראשי, כל שם ערוץ הופך לריבוע עם סמל (תוף, מיקרופון, גיטרה...). נוח בטאבלט גדול. הפיידרים מתקצרים מעט. לחיצה ארוכה על שם ערוץ בוחרת סמל.</span>
           <div style="display:flex;gap:12px">
             ${opt(!P.showIcons, 'בלי סמלים', 'רק השם, כמו במיקסר.', () => this.setPref({ showIcons: false }), html`${tag('KICK', '#e0566a')}${tag('VOX', '#45aee8')}`)}
             ${opt(!!P.showIcons, 'עם סמלים', 'שם וסמל בריבוע צבעוני.', () => this.setPref({ showIcons: true }), html`${tag('KICK', '#e0566a', 31)}${tag('VOX', '#45aee8', 29)}`)}
@@ -6296,7 +6308,7 @@ class App extends Component {
         </section>
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">שורת כפתורי SENDS במסך הראשי</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">אפשר להציג עמודה קבועה של ריבועי שליחות ליד השכבות, כדי לבחור באס בלי ללחוץ קודם על SENDS.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">אפשר להציג עמודה קבועה של ריבועי שליחות ליד השכבות, כדי לבחור באס בלי ללחוץ קודם על SENDS.</span>
           <div style="display:flex;gap:12px">
             ${(() => { const pic = col => html`<span style="width:66px;height:46px;display:flex;gap:3px">
                 <span style=${`flex:${col ? 0.7 : 1};border-radius:2px;border:2px solid #7a5e36;background:#1a1714;position:relative`}><span style="position:absolute;left:45%;top:5px;bottom:5px;width:2px;background:#4a4036"></span><span style="position:absolute;left:25%;right:25%;top:16px;height:6px;border-radius:1px;background:#d9cdb3"></span></span>
@@ -6308,7 +6320,7 @@ class App extends Component {
         </section>
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">כפתורי השכבות במסך הראשי</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">הכפתורים מימין שמחליפים בין ערוצים 1–8, 9–16 וכו'.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">הכפתורים מימין שמחליפים בין ערוצים 1–8, 9–16 וכו'.</span>
           <div style="display:flex;gap:12px">
             ${opt(!P.layerGrid, 'מלבנים', 'אחד מתחת לשני, כמו היום.', () => this.setPref({ layerGrid: false }), html`<span style="width:58px;display:flex;flex-direction:column;gap:3px">${[1, 0, 0, 0, 0].map(o => html`<span style=${`height:8px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
             ${opt(!!P.layerGrid, 'זוגות ריבועים', 'שני ריבועים בכל שורה, גדולים יותר ללחיצה.', () => this.setPref({ layerGrid: true }), html`<span style="width:58px;display:grid;grid-template-columns:1fr 1fr;gap:3px">${[1, 0, 0, 0, 0, 0].map(o => html`<span style=${`height:15px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
@@ -6316,7 +6328,7 @@ class App extends Component {
         </section>
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">כפתורי MUTE ו-SOLO במסך הראשי</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">אחד מתחת לשני הכפתורים גדולים ונוחים יותר, ומספר העוצמה עובר לתחתית הפיידר.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">אחד מתחת לשני הכפתורים גדולים ונוחים יותר, ומספר העוצמה עובר לתחתית הפיידר.</span>
           <div style="display:flex;gap:12px">
             ${(() => { const ms = (stack) => html`<span style="width:46px;display:flex;flex-direction:column;align-items:stretch;gap:3px">
                 <span style=${`display:flex;flex-direction:${stack ? 'column' : 'row'};gap:2px`}><span style=${`flex:1;height:${stack ? 11 : 12}px;border-radius:2px;background:#5a2018;font:800 6px/${stack ? 11 : 12}px sans-serif;color:#ffb0a8;text-align:center`}>MUTE</span><span style=${`flex:1;height:${stack ? 11 : 12}px;border-radius:2px;background:#4a3d1a;font:800 6px/${stack ? 11 : 12}px sans-serif;color:#ffe08a;text-align:center`}>SOLO</span></span>
@@ -6329,7 +6341,7 @@ class App extends Component {
         </section>
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">ערוצים בקבוצת מיוט מושתקת</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">איך נראה כפתור ה-MUTE של ערוץ כשקבוצת מיוט שהוא שייך אליה מושתקת.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">איך נראה כפתור ה-MUTE של ערוץ כשקבוצת מיוט שהוא שייך אליה מושתקת.</span>
           <div style="display:flex;gap:12px">
             ${[['orange', 'אור כתום עדין', 'ברירת המחדל: ברור אבל לא צועק.', 'background:#3a2210;color:#ffc27a;border:1px solid #c9781e;box-shadow:0 0 6px rgba(233,140,40,.45)', ''],
                ['red', 'אדום מלא', 'נראה בדיוק כמו ערוץ מושתק.', 'background:#d0392b;color:#fff6ee;border:1px solid #ff6b5a', ''],
@@ -6339,7 +6351,7 @@ class App extends Component {
         </section>
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">רשימת הקבוצות בראוטינג</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">הרשימה בצד שמאל של מסך הראוטינג (יציאות ומקורות).</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">הרשימה בצד שמאל של מסך הראוטינג (יציאות ומקורות).</span>
           <div style="display:flex;gap:12px">
             ${opt(!P.routeGrid, 'מלבנים שוכבים', 'אחד מתחת לשני, עם המונה בצד.', () => this.setPref({ routeGrid: false }), html`<span style="width:58px;display:flex;flex-direction:column;gap:3px">${[1, 0, 0, 0, 0].map(o => html`<span style=${`height:8px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
             ${opt(!!P.routeGrid, 'זוגות ריבועים', 'שני ריבועים בכל שורה.', () => this.setPref({ routeGrid: true }), html`<span style="width:58px;display:grid;grid-template-columns:1fr 1fr;gap:3px">${[1, 0, 0, 0, 0, 0].map(o => html`<span style=${`height:15px;border-radius:2px;border:1px solid ${o ? '#c9a25a' : '#4a4036'};background:${o ? '#3a2a14' : '#1a1714'}`}></span>`)}</span>`)}
@@ -6351,7 +6363,7 @@ class App extends Component {
         ${this.renderLights()}
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">מיטרים ליד הפיידרים</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">מה המיטרים במסך הראשי ובערוץ מראים.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">מה המיטרים במסך הראשי ובערוץ מראים.</span>
           <div style="display:flex;gap:12px">
             ${opt(!P.meterPost, 'לפני הפיידר', 'כמה סאונד נכנס לערוץ, גם כשהפיידר למטה או במיוט.', () => this.setPref({ meterPost: false }), mtrPic(false))}
             ${opt(!!P.meterPost, 'אחרי הפיידר', 'מה הערוץ שולח הלאה, לפי הפיידר והמיוט.', () => this.setPref({ meterPost: true }), mtrPic(true))}
@@ -6359,7 +6371,7 @@ class App extends Component {
         </section>
         <section class="sec" style="gap:12px;padding:16px">
           <span style="font-size:23px;font-weight:800;color:#f3e6cc;text-align:center;align-self:center">האיקיו הרגיל בתוך האיקיו הדינמי</span>
-          <span style="font-size:15px;color:#9b927f;text-align:center">במסך האיקיו הדינמי, העקומה והנקודות של האיקיו הרגיל של הערוץ מופיעות בקו מקווקו, רק לצפייה.</span>
+          <span style="font-size:15px;color:#9b927f;text-align:center;margin:-9px 0 6px">במסך האיקיו הדינמי, העקומה והנקודות של האיקיו הרגיל של הערוץ מופיעות בקו מקווקו, רק לצפייה.</span>
           <div style="display:flex;gap:12px">
             ${opt(P.deqRef !== false, 'להציג', 'רואים איפה האיקיו הרגיל עובד.', () => this.setPref({ deqRef: true }), deqPic(true))}
             ${opt(P.deqRef === false, 'להסתיר', 'רק הפסים הדינמיים.', () => this.setPref({ deqRef: false }), deqPic(false))}
